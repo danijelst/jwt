@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState } from "react";
+import { findAlgorithm } from "./jwt/algorithms.ts";
+import { parseObject, prettyJson, setField, tryParseObject } from "./jwt/json.ts";
+import { generateKeyPair, generateSecret } from "./jwt/keys.ts";
+import { cleanToken, decodeToken, encodeUnsigned, hasSigningKey, headerOf, signToken, verifyToken, type Keys, type Verdict } from "./jwt/token.ts";
+
+interface Doc {
+  token: string;
+  header: string;
+  payload: string;
+}
+
+const EMPTY: Doc = { token: "", header: "", payload: "" };
+const NO_KEYS: Keys = { secret: { text: "", base64url: false }, privateKey: "", publicKey: "" };
+
+function example(): { doc: Doc; keys: Keys } {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    doc: {
+      token: "",
+      header: prettyJson('{"alg":"HS256","typ":"JWT"}'),
+      payload: prettyJson(JSON.stringify({ sub: "1234567890", name: "Erika Mustermann", role: "admin", iat: now, exp: now + 3600 })),
+    },
+    keys: { ...NO_KEYS, secret: { text: "beispiel-secret-nur-zum-ausprobieren", base64url: false } },
+  };
+}
+
+function problemOf(text: string): string | undefined {
+  if (!text.trim()) return undefined;
+  try {
+    parseObject(text);
+  } catch (error) {
+    return (error as Error).message;
+  }
+}
+
+/**
+ * Token und Editoren bearbeiten dasselbe Dokument von zwei Seiten:
+ * Eine Änderung am Token füllt die Editoren, eine Änderung an Editoren
+ * oder Signaturschlüssel baut das Token neu.
+ */
+export function useJwt() {
+  const [doc, setDoc] = useState<Doc>(EMPTY);
+  const [keys, setKeys] = useState<Keys>(NO_KEYS);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [signError, setSignError] = useState<string>();
+  // Signieren ist asynchron. Nur das Ergebnis der jüngsten Eingabe zählt.
+  const revision = useRef(0);
+
+  async function rebuild(next: Doc, nextKeys: Keys) {
+    const current = ++revision.current;
+    setSignError(undefined);
+    if (!tryParseObject(next.header) || !tryParseObject(next.payload)) {
+      setDoc(next);
+      return;
+    }
+    const alg = findAlgorithm(headerOf(next.header).alg);
+    const oldSignature = next.token.split(".")[2] ?? "";
+    // Ohne passenden Schlüssel bleibt die alte Signatur stehen, die dann nicht mehr passt.
+    const unsigned = { ...next, token: `${encodeUnsigned(next.header, next.payload)}.${oldSignature}` };
+    if (alg && !hasSigningKey(alg, nextKeys)) {
+      setDoc(unsigned);
+      return;
+    }
+    setDoc(next);
+    try {
+      const token = await signToken(next.header, next.payload, nextKeys);
+      if (current === revision.current) setDoc({ ...next, token });
+    } catch (error) {
+      if (current !== revision.current) return;
+      setDoc(unsigned);
+      setSignError((error as Error).message);
+    }
+  }
+
+  function update(nextDoc: Doc, nextKeys: Keys) {
+    setKeys(nextKeys);
+    void rebuild(nextDoc, nextKeys);
+  }
+
+  function loadExample() {
+    const { doc, keys } = example();
+    update(doc, keys);
+  }
+
+  useEffect(loadExample, []);
+
+  useEffect(() => {
+    let stale = false;
+    if (!doc.token) setVerdict(null);
+    else void verifyToken(doc.token, keys).then((v) => !stale && setVerdict(v));
+    return () => {
+      stale = true;
+    };
+  }, [doc.token, keys]);
+
+  const alg = headerOf(doc.header).alg;
+
+  return {
+    ...doc,
+    keys,
+    alg,
+    verdict,
+    signError,
+    headerProblem: problemOf(doc.header),
+    payloadProblem: problemOf(doc.payload),
+    loadExample,
+    clear() {
+      revision.current++;
+      setSignError(undefined);
+      setDoc(EMPTY);
+      setKeys(NO_KEYS);
+    },
+    setToken(input: string) {
+      revision.current++;
+      setSignError(undefined);
+      const token = cleanToken(input);
+      if (!token) return setDoc(EMPTY);
+      const { header, payload } = decodeToken(token);
+      const show = (part: typeof header) => (part.error ? part.text : prettyJson(part.text));
+      setDoc({ token, header: show(header), payload: show(payload) });
+    },
+    setHeader: (header: string) => void rebuild({ ...doc, header }, keys),
+    setPayload: (payload: string) => void rebuild({ ...doc, payload }, keys),
+    setAlg(name: string) {
+      const header = tryParseObject(doc.header) ? doc.header : '{"typ":"JWT"}';
+      const payload = doc.payload.trim() ? doc.payload : "{}";
+      void rebuild({ ...doc, header: setField(header, "alg", name), payload }, keys);
+    },
+    setClaim(name: string, value: number) {
+      const payload = doc.payload.trim() ? doc.payload : "{}";
+      if (tryParseObject(payload)) void rebuild({ ...doc, payload: setField(payload, name, value) }, keys);
+    },
+    /** Für Schlüssel, mit denen signiert wird: das Token wird neu gebaut. */
+    setSigningKeys: (change: Partial<Keys>) => update(doc, { ...keys, ...change }),
+    /** Ein Prüfschlüssel ändert das Token nicht. */
+    setPublicKey: (publicKey: string) => setKeys({ ...keys, publicKey }),
+    async generateKeys() {
+      const algorithm = findAlgorithm(alg);
+      if (!algorithm) return;
+      if (algorithm.family === "hmac") return update(doc, { ...keys, secret: generateSecret(algorithm) });
+      const current = ++revision.current;
+      try {
+        const pair = await generateKeyPair(algorithm);
+        if (current === revision.current) update(doc, { ...keys, ...pair });
+      } catch (error) {
+        if (current === revision.current) setSignError((error as Error).message);
+      }
+    },
+  };
+}
+
+export type Jwt = ReturnType<typeof useJwt>;

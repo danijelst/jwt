@@ -1,18 +1,28 @@
 {
-  "name": "jwt-server",
+  "name": "jwt-debugger",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "bun build ./public/script.js --outdir ./dist",
-    "start": "bun run server.js",
-    "dev": "bun --watch run server.js"
-  },
-  "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "bun test"
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "@fontsource-variable/martian-mono": "^6.0.3",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jose": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }
