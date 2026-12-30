@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/* Header und Payload haben feste Farben. Die Signatur trägt die Farbe ihres Prüfergebnisses. */
+@theme {
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, monospace;
+  --color-head: #00648c;
+  --color-body: #6b2fb3;
+  --color-valid: #0a7a4b;
+  --color-broken: #c4231c;
+  --color-open: #56607c;
+  --color-page: var(--page);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-alert: var(--alert);
+  --color-json-key: var(--json-key);
+  --color-json-value: var(--json-value);
+}
+
+:root {
+  --page: #e6ebf4;
+  --sheet: #fff;
+  --ink: #111a3a;
+  --soft: #4d587a;
+  --line: #a9b4cd;
+  --alert: #b01c16;
+  --json-key: #6b2fb3;
+  --json-value: #00648c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #161d36;
+    --sheet: #202947;
+    --ink: #edf1fb;
+    --soft: #b0bad6;
+    --line: #56638c;
+    --alert: #ff9d94;
+    --json-key: #d0adff;
+    --json-value: #84d3f5;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .button {
+    @apply min-h-10 rounded border border-line bg-sheet px-3 text-sm font-medium text-ink;
+  }
+  .button:hover {
+    border-color: var(--ink);
+  }
+  .field {
+    @apply w-full rounded border border-line bg-sheet px-3 py-2 text-base text-ink;
+  }
+
+  /* Das Textfeld liegt deckungsgleich über der eingefärbten Kopie seines Inhalts. */
+  .overlay {
+    @apply grid font-mono;
+    font-stretch: 75%;
+    font-variant-ligatures: none;
+  }
+  .overlay > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0.75rem;
+    border: 0;
+    font: inherit;
+    font-stretch: inherit;
+    letter-spacing: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .overlay > textarea {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    resize: none;
+    background: none;
+    color: transparent;
+    caret-color: var(--ink);
+  }
+  .overlay > textarea::placeholder {
+    color: var(--soft);
+  }
+  .overlay > textarea::selection {
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+  }
+  .token {
+    font-size: 1rem;
+    line-height: 2;
+  }
+  .token > * {
+    word-break: break-all;
+  }
+  .segment {
+    padding-block: 0.3em;
+    color: #fff;
+    transition: background-color 0.25s;
+  }
+}
+
+@media (min-width: 48rem) {
+  .token {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment {
+    transition: none;
+  }
+}
