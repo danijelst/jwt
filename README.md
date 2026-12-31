@@ -10,6 +10,7 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 - **Security notes:** Warns about `alg: none`, short secrets, a missing or distant expiry, keys supplied in the header, and confidential claims.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
 - **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. A JWK Set can also be loaded from its URL or the issuer's domain, if the provider allows access from browsers (CORS). The `kid` in the header picks the key. Key pairs and secrets can be generated.
+- **Create a JWK Set:** Collect the public keys from the signature panel, edit their `kid`, and copy or download the result as `jwks.json`. Private keys and secrets are left out.
 - **Offline:** After the first visit the page works without a network and can be installed as an app.
 
 ## Development

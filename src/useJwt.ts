@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { findAlgorithm } from "./jwt/algorithms.ts";
 import { parseObject, prettyJson, setField, tryParseObject } from "./jwt/json.ts";
 import { generateKeyPair, generateSecret } from "./jwt/keys.ts";
+import type { JwkSetEntry } from "./jwt/jwkSet.ts";
 import { cleanToken, decodeToken, encodeUnsigned, hasSigningKey, headerOf, signToken, verifyToken, type Keys, type Verdict } from "./jwt/token.ts";
 
 interface Doc {
@@ -43,6 +44,8 @@ export function useJwt() {
   const [doc, setDoc] = useState<Doc>(EMPTY);
   const [keys, setKeys] = useState<Keys>(NO_KEYS);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
+  // The JWK Set being created. It holds public keys only.
+  const [jwkSet, setJwkSet] = useState<JwkSetEntry[]>([]);
   const [signError, setSignError] = useState<string>();
   // Signing is asynchronous. Only the result of the latest input counts.
   const revision = useRef(0);
@@ -102,6 +105,8 @@ export function useJwt() {
     alg,
     verdict,
     signError,
+    jwkSet,
+    setJwkSet,
     headerProblem: problemOf(doc.header),
     payloadProblem: problemOf(doc.payload),
     loadExample,
@@ -110,6 +115,7 @@ export function useJwt() {
       setSignError(undefined);
       setDoc(EMPTY);
       setKeys(NO_KEYS);
+      setJwkSet([]);
     },
     setToken(input: string) {
       revision.current++;

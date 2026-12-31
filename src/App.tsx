@@ -8,6 +8,7 @@ import type { Verdict } from "./jwt/token.ts";
 import { InstallButton } from "./install.tsx";
 import { findWarnings, secretLength, type Warning } from "./jwt/warnings.ts";
 import { JwksLoader } from "./JwksLoader.tsx";
+import { JwkSetBuilder } from "./JwkSetBuilder.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
 import { CodeExamples } from "./CodeExamples.tsx";
@@ -75,6 +76,8 @@ export function App() {
             <KeyFields jwt={jwt} />
           </Panel>
         </div>
+
+        <JwkSetBuilder jwt={jwt} />
 
         <CodeExamples jwt={jwt} />
 
