@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { findAlgorithm } from "./jwt/algorithms.ts";
 import { cleanToken } from "./jwt/clean.ts";
+import { exampleContent, exampleKeys } from "./jwt/example.ts";
 import { parseObject, prettyJson, setField, tryParseObject } from "./jwt/json.ts";
 import { generateKeyPair, generateSecret } from "./jwt/keys.ts";
 import type { LoadedJwks } from "./jwt/jwks.ts";
@@ -15,18 +16,6 @@ interface Doc {
 
 const EMPTY: Doc = { token: "", header: "", payload: "" };
 const NO_KEYS: Keys = { secret: { text: "", base64url: false }, privateKey: "", publicKey: "" };
-
-function example(): { doc: Doc; keys: Keys } {
-  const now = Math.floor(Date.now() / 1000);
-  return {
-    doc: {
-      token: "",
-      header: prettyJson('{"alg":"HS256","typ":"JWT"}'),
-      payload: prettyJson(JSON.stringify({ sub: "1234567890", name: "Jane Doe", role: "admin", iat: now, exp: now + 3600 })),
-    },
-    keys: { ...NO_KEYS, secret: { text: "example-secret-just-for-trying-it-out", base64url: false } },
-  };
-}
 
 function problemOf(text: string): string | undefined {
   if (!text.trim()) return undefined;
@@ -84,12 +73,22 @@ export function useJwt() {
     void rebuild(nextDoc, nextKeys);
   }
 
-  function loadExample() {
-    const { doc, keys } = example();
-    update(doc, keys);
+  async function loadExample() {
+    const current = ++revision.current;
+    const next = { token: "", ...exampleContent(Math.floor(Date.now() / 1000)) };
+    setSignError(undefined);
+    // Creating RSA keys takes a moment. The content is shown meanwhile.
+    setDoc(next);
+    setKeys(NO_KEYS);
+    try {
+      const nextKeys = await exampleKeys();
+      if (current === revision.current) update(next, nextKeys);
+    } catch (error) {
+      if (current === revision.current) setSignError((error as Error).message);
+    }
   }
 
-  useEffect(loadExample, []);
+  useEffect(() => void loadExample(), []);
 
   useEffect(() => {
     let stale = false;
