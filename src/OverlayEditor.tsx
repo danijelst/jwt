@@ -47,7 +47,7 @@ export function JsonText({ text }: { text: string }) {
       m[0]
     ) : (
       <span key={i}>
-        <span className={m[2] ? "text-json-key" : "text-json-value"}>{m[1]}</span>
+        <span className={m[2] ? "text-soft" : undefined}>{m[1]}</span>
         {m[2]}
       </span>
     ),
