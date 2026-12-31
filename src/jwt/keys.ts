@@ -2,7 +2,16 @@ import type { Algorithm } from "./algorithms.ts";
 import { base64ToBytes, base64UrlToBytes, bytesToBase64Url } from "./base64url.ts";
 
 type Bytes = Uint8Array<ArrayBuffer>;
-type Usage = "sign" | "verify";
+type Usage = "sign" | "verify" | "decrypt" | "deriveBits";
+
+/** What importKey needs to know about an algorithm. Besides signing, this also fits decryption. */
+export type KeySpec = Pick<Algorithm, "name" | "family"> & { key: Algorithm["key"] | { name: string } };
+
+const PUBLIC_KEY_GIVEN = {
+  sign: "This is a public key. Signing needs the private key.",
+  decrypt: "This is a public key. Decrypting needs the private key.",
+  deriveBits: "This is a public key. Decrypting needs the private key.",
+};
 
 export interface HmacSecret {
   text: string;
@@ -20,7 +29,7 @@ export async function importSecret(secret: HmacSecret, alg: Algorithm, usage: Us
 }
 
 /** Reads a key as PEM, JWK or JWK Set. */
-export async function importKey(text: string, alg: Algorithm, usage: Usage, kid?: unknown): Promise<CryptoKey> {
+export async function importKey(text: string, alg: KeySpec, usage: Usage, kid?: unknown): Promise<CryptoKey> {
   const source = text.trim();
   const run = source.startsWith("{") ? importJwk(source, alg, usage, kid) : importPem(source, alg, usage);
   return run.catch((error: unknown) => {
@@ -38,7 +47,7 @@ export type Jwk = JsonWebKey & { kid?: string };
 const KEY_TYPES = { hmac: "oct", rsa: "RSA", ec: "EC", eddsa: "OKP" } as const;
 
 /** Picks the key by kid. Without a kid, the choice must be unambiguous. */
-export function selectJwk(keys: Jwk[], alg: Algorithm, kid: unknown): Jwk {
+export function selectJwk(keys: Jwk[], alg: KeySpec, kid: unknown, use: "sig" | "enc" = "sig"): Jwk {
   if (kid !== undefined) {
     const matches = keys.filter((k) => k.kid === kid);
     // Keys of different types may share a kid (RFC 7517, 4.5).
@@ -49,7 +58,7 @@ export function selectJwk(keys: Jwk[], alg: Algorithm, kid: unknown): Jwk {
   if (keys.length === 1) return keys[0]!;
   const crv = "namedCurve" in alg.key ? alg.key.namedCurve : undefined;
   const fitting = keys.filter(
-    (k) => k.kty === KEY_TYPES[alg.family] && k.use !== "enc" && (!k.alg || k.alg === alg.name) && (!crv || k.crv === crv),
+    (k) => k.kty === KEY_TYPES[alg.family] && (!k.use || k.use === use) && (!k.alg || k.alg === alg.name) && (!crv || k.crv === crv),
   );
   if (fitting.length === 1) return fitting[0]!;
   throw new Error(
@@ -59,7 +68,7 @@ export function selectJwk(keys: Jwk[], alg: Algorithm, kid: unknown): Jwk {
   );
 }
 
-async function importJwk(source: string, alg: Algorithm, usage: Usage, kid: unknown): Promise<CryptoKey> {
+async function importJwk(source: string, alg: KeySpec, usage: Usage, kid: unknown): Promise<CryptoKey> {
   let jwk: Jwk & { keys?: Jwk[] };
   try {
     jwk = JSON.parse(source);
@@ -67,11 +76,11 @@ async function importJwk(source: string, alg: Algorithm, usage: Usage, kid: unkn
     throw new Error("The JWK is not valid JSON.");
   }
   if (Array.isArray(jwk.keys)) {
-    jwk = selectJwk(jwk.keys, alg, kid);
+    jwk = selectJwk(jwk.keys, alg, kid, usage === "sign" || usage === "verify" ? "sig" : "enc");
   }
   const kty = KEY_TYPES[alg.family];
   if (jwk.kty !== kty) throw new Error(`${alg.name} needs a JWK with kty “${kty}”.`);
-  if (usage === "sign" && !jwk.d) throw new Error("This JWK is a public key. Signing needs the private key.");
+  if (usage !== "verify" && !jwk.d) throw new Error(PUBLIC_KEY_GIVEN[usage]);
 
   const { n, e, crv, x, y } = jwk;
   const key: JsonWebKey =
@@ -81,7 +90,7 @@ async function importJwk(source: string, alg: Algorithm, usage: Usage, kid: unkn
   return crypto.subtle.importKey("jwk", JSON.parse(JSON.stringify(key)), alg.key, false, [usage]);
 }
 
-async function importPem(source: string, alg: Algorithm, usage: Usage): Promise<CryptoKey> {
+async function importPem(source: string, alg: KeySpec, usage: Usage): Promise<CryptoKey> {
   const match = source.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]+?)-----END \1-----/);
   if (!match) throw new Error("Expected a key in PEM or JWK format.");
   const label = match[1]!;
@@ -103,7 +112,7 @@ async function importPem(source: string, alg: Algorithm, usage: Usage): Promise<
   }
   const isPrivate = label.endsWith("PRIVATE KEY");
   const isPublic = label.endsWith("PUBLIC KEY");
-  if (usage === "sign" && isPublic) throw new Error("This is a public key. Signing needs the private key.");
+  if (usage !== "verify" && isPublic) throw new Error(PUBLIC_KEY_GIVEN[usage]);
   if (usage === "verify" && isPrivate) throw new Error("This is a private key. The public key belongs here.");
   if (!isPrivate && !isPublic) throw new Error(`The PEM type “${label}” is not supported.`);
 
