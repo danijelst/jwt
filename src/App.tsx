@@ -4,6 +4,7 @@ import { checkValidity, describeClaims, type Validity } from "./jwt/claims.ts";
 import { tryParseObject } from "./jwt/json.ts";
 import { secretBytes, type HmacSecret } from "./jwt/keys.ts";
 import type { Verdict } from "./jwt/token.ts";
+import { InstallButton } from "./install.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
 
@@ -32,6 +33,7 @@ export function App() {
             Clear all
           </button>
           <CopyButton text={jwt.token} label="Copy token" />
+          <InstallButton />
         </div>
       </header>
 
