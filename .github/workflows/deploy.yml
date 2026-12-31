@@ -24,7 +24,7 @@ jobs:
           path: ./dist
 
   deploy:
-    # Pull Requests werden nur gebaut und getestet, veröffentlicht wird allein main.
+    # Pull requests are only built and tested. Only main is published.
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest

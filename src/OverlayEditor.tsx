@@ -5,7 +5,7 @@ interface Props {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** Eingefärbte Kopie von value. Der Text muss Zeichen für Zeichen übereinstimmen. */
+  /** Colored copy of value. The text must match character by character. */
   children: ReactNode;
   className?: string;
   placeholder?: string;
@@ -16,7 +16,7 @@ interface Props {
 export function OverlayEditor({ id, label, value, onChange, children, className = "", placeholder, describedBy, invalid }: Props) {
   return (
     <div className={`overlay ${className}`}>
-      {/* Der Umbruch am Ende hält die Kopie so hoch wie das Textfeld. */}
+      {/* The trailing line break keeps the copy as tall as the text field. */}
       <pre aria-hidden="true">
         {children}
         {"\n"}

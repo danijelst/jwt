@@ -1,7 +1,7 @@
 /**
- * JSON wird hier als Text umformatiert statt über JSON.parse/stringify.
- * Sonst würden große Zahlen (etwa 64-Bit-IDs) gerundet, und der Debugger
- * zeigte oder signierte etwas anderes, als im Token steht.
+ * JSON is reformatted as text here instead of through JSON.parse/stringify.
+ * Otherwise large numbers (such as 64-bit IDs) would be rounded, and the
+ * debugger would show or sign something other than what the token contains.
  */
 const TOKEN = /"(?:\\.|[^"\\])*"|[{}[\]:,]|[^\s{}[\]:,"]+/g;
 
@@ -12,10 +12,10 @@ export function parseObject(text: string): JsonObject {
   try {
     value = JSON.parse(text);
   } catch {
-    throw new Error("Das ist kein gültiges JSON.");
+    throw new Error("This is not valid JSON.");
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error("Erwartet wird ein JSON-Objekt in geschweiften Klammern.");
+    throw new Error("Expected a JSON object in curly braces.");
   }
   return value as JsonObject;
 }
@@ -59,7 +59,7 @@ export function prettyJson(text: string): string {
   return out;
 }
 
-/** Setzt ein Feld auf oberster Ebene und lässt alle anderen Werte unverändert. */
+/** Sets a top-level field and leaves all other values untouched. */
 export function setField(text: string, name: string, value: unknown): string {
   parseObject(text);
   const tokens = text.match(TOKEN) ?? [];
