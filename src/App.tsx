@@ -12,14 +12,17 @@ import { JwkSetBuilder } from "./JwkSetBuilder.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { ThemeSelect } from "./theme.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
+import { EncryptedPanels, EncryptedResult, useJwe } from "./Encrypted.tsx";
 import { CodeExamples } from "./CodeExamples.tsx";
 
 const SIGNATURE_COLOR = { valid: "bg-valid", invalid: "bg-broken", unsigned: "bg-broken", "missing-key": "bg-open", error: "bg-open" };
 
 export function App() {
   const jwt = useJwt();
+  const jwe = useJwe(jwt.token);
   const now = useNow();
   const signatureColor = jwt.verdict ? SIGNATURE_COLOR[jwt.verdict.state] : "bg-open";
+  const segmentColors = jwe.encrypted ? ["bg-head", "bg-open", "bg-open", "bg-body", jwe.color] : ["bg-head", "bg-body", signatureColor];
   const header = tryParseObject(jwt.header);
   const payload = tryParseObject(jwt.payload);
   const warnings = jwt.token && header && payload ? findWarnings(header, payload, jwt.keys.secret, now) : [];
@@ -37,7 +40,16 @@ export function App() {
           <button className="button" onClick={jwt.loadExample}>
             Load example
           </button>
-          <button className="button" onClick={jwt.clear}>
+          <button className="button" onClick={() => void jwe.loadExample().then(jwt.setToken)}>
+            Load encrypted example
+          </button>
+          <button
+            className="button"
+            onClick={() => {
+              jwt.clear();
+              jwe.clear();
+            }}
+          >
             Clear all
           </button>
           <CopyButton text={jwt.token} label="Copy token" />
@@ -57,13 +69,18 @@ export function App() {
             placeholder="Paste a token, or text that contains one"
             describedBy="result"
           >
-            <TokenText token={jwt.token} signatureColor={signatureColor} />
+            <TokenText token={jwt.token} colors={segmentColors} />
           </OverlayEditor>
-          <Result verdict={jwt.verdict} validity={payload && checkValidity(payload, now)} />
+          {jwe.encrypted ? (
+            <EncryptedResult jwe={jwe} now={now} />
+          ) : (
+            <Result verdict={jwt.verdict} validity={payload && checkValidity(payload, now)} />
+          )}
           <Warnings warnings={warnings} />
         </section>
 
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)]">
+        {jwe.encrypted && <EncryptedPanels jwe={jwe} header={jwt.header} openToken={jwt.setToken} />}
+        <div hidden={jwe.encrypted} className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)]">
           <Panel title="Header" color="bg-head" copy={jwt.header}>
             <AlgorithmSelect jwt={jwt} />
             <JsonEditor id="header" label="Header as JSON" value={jwt.header} onChange={jwt.setHeader} problem={jwt.headerProblem} />
@@ -79,11 +96,14 @@ export function App() {
           </Panel>
         </div>
 
-        <JwkSetBuilder jwt={jwt} />
+        {!jwe.encrypted && (
+          <>
+            <JwkSetBuilder jwt={jwt} />
+            <CodeExamples jwt={jwt} />
+          </>
+        )}
 
-        <CodeExamples jwt={jwt} />
-
-        <aside className="mt-10 max-w-[70ch] text-soft">
+        <aside hidden={jwe.encrypted} className="mt-10 max-w-[70ch] text-soft">
           <h2 className="text-lg font-bold text-ink">Signed does not mean encrypted</h2>
           <p className="mt-1">
             Anyone who has the token can read its header and payload, even without a key. Passwords and confidential data
@@ -105,8 +125,7 @@ function useNow(): number {
   return now;
 }
 
-function TokenText({ token, signatureColor }: { token: string; signatureColor: string }) {
-  const colors = ["bg-head", "bg-body", signatureColor];
+function TokenText({ token, colors }: { token: string; colors: string[] }) {
   return token.split(".").map((part, i) => (
     <span key={i}>
       {i > 0 && "."}
@@ -125,13 +144,17 @@ function Result({ verdict, validity }: { verdict: Verdict | null; validity: Vali
     else if (verdict.state === "unsigned") text = "Not signed: no server may trust this token";
     else text = verdict.message;
   }
+  return <ResultBar text={text} color={color} validity={verdict && validity} />;
+}
+
+export function ResultBar({ text, color, validity }: { text: string; color: string; validity: Validity | null }) {
   const late = validity && validity.state !== "active" && validity.state !== "no-expiry";
   return (
     <div id="result" className="flex flex-wrap font-medium">
       <p role="status" className={`grow px-3 py-3 text-white ${color}`}>
         {text}
       </p>
-      {verdict && validity && (
+      {validity && (
         <p className={`px-3 py-3 ${late ? "bg-broken text-white" : "text-ink"}`}>{validity.message}</p>
       )}
     </div>
@@ -155,7 +178,7 @@ function Warnings({ warnings }: { warnings: Warning[] }) {
   );
 }
 
-function Panel({ title, color, copy, children }: { title: string; color: string; copy?: string; children: ReactNode }) {
+export function Panel({ title, color, copy, children }: { title: string; color: string; copy?: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="overflow-hidden rounded-md bg-sheet">
       <div className={`flex min-h-12 items-center justify-between px-3 text-white ${color}`}>

@@ -6,6 +6,7 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 - **Create:** Change the header, payload or key, and the token is signed again right away.
 - **Claims form:** Edit, add and remove claims with fitting fields and a date picker. The form and the JSON stay in sync.
 - **Verify:** The signature wears the color of its result. The lifetime (`exp`, `nbf`) is shown separately.
+- **Encrypted tokens (JWE):** Recognized and decrypted with your own key: RSA-OAEP, ECDH-ES, AES key wrap, a shared key (`dir`) or a password (PBES2). A signed token inside can be opened with one click.
 - **Code examples:** Code that verifies the current token on a server, for Node.js (jose), Python (PyJWT) and Java (JJWT).
 - **Security notes:** Warns about `alg: none`, short secrets, a missing or distant expiry, keys supplied in the header, and confidential claims.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
@@ -31,9 +32,10 @@ Every push to `main` is tested, built and published to GitHub Pages. Pull reques
 
 | Path | Content |
 | --- | --- |
-| `src/jwt/` | JWT logic without UI, cryptography through WebCrypto |
+| `src/jwt/` | JWT logic without UI, cryptography through WebCrypto, for encrypted tokens through jose |
 | `src/useJwt.ts` | Keeps token, editors and keys in sync |
 | `src/App.tsx` | User interface |
+| `src/Encrypted.tsx` | User interface for encrypted tokens |
 | `src/theme.tsx` | Theme choice, light or dark |
 | `src/sw.js`, `pwa.ts` | Service worker, and the Vite plugin that gives it the list of files |
 | `src/install.tsx` | Service worker registration and install button |

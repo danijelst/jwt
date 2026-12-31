@@ -4,7 +4,7 @@ import { cleanToken } from "./jwt/clean.ts";
 import { parseObject, prettyJson, setField, tryParseObject } from "./jwt/json.ts";
 import { generateKeyPair, generateSecret } from "./jwt/keys.ts";
 import type { JwkSetEntry } from "./jwt/jwkSet.ts";
-import { cleanToken, decodeToken, encodeUnsigned, hasSigningKey, headerOf, signToken, verifyToken, type Keys, type Verdict } from "./jwt/token.ts";
+import { decodeToken, encodeUnsigned, hasSigningKey, headerOf, signToken, verifyToken, type Keys, type Verdict } from "./jwt/token.ts";
 
 interface Doc {
   token: string;
