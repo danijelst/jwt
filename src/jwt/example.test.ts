@@ -10,3 +10,9 @@ test("the example is signed with RS512 and verifies with its own keys", async ()
   const token = await signToken(header, payload, keys);
   expect((await verifyToken(token, keys)).state).toBe("valid");
 });
+
+test("no example key is the same twice, so nobody can sign with it", async () => {
+  const [a, b] = [await exampleKeys(), await exampleKeys()];
+  expect(a.secret.text).not.toBe(b.secret.text);
+  expect(a.privateKey).not.toBe(b.privateKey);
+});

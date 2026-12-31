@@ -1,6 +1,6 @@
 import { findAlgorithm } from "./algorithms.ts";
 import { prettyJson } from "./json.ts";
-import { generateKeyPair } from "./keys.ts";
+import { generateKeyPair, generateSecret } from "./keys.ts";
 import type { Keys } from "./token.ts";
 
 /** The algorithm the page starts with. */
@@ -13,10 +13,15 @@ export function exampleContent(now: number): { header: string; payload: string }
   };
 }
 
-/** The key pair is new each time, so no private key is published with the page. The secret is there for switching to HS*. */
+/**
+ * All keys are new each time. They stay in place when a token is pasted, so with a
+ * published key anyone could make tokens that show up as valid. The secret is there
+ * for switching to HS*.
+ */
 export async function exampleKeys(): Promise<Keys> {
   return {
     ...(await generateKeyPair(DEFAULT_ALGORITHM)),
-    secret: { text: "example-secret-just-for-trying-it-out", base64url: false },
+    // Used as plain text, so that a secret typed over it is read as plain text too.
+    secret: { ...generateSecret(findAlgorithm("HS512")!), base64url: false },
   };
 }

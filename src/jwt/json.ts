@@ -7,6 +7,18 @@ const TOKEN = /"(?:\\.|[^"\\])*"|[{}[\]:,]|[^\s{}[\]:,"]+/g;
 
 export type JsonObject = Record<string, unknown>;
 
+/** Indenting makes deeply nested JSON huge, so a small token could freeze the page. */
+const MAX_DEPTH = 100;
+
+function isTooDeep(text: string): boolean {
+  let depth = 0;
+  for (const [token] of text.matchAll(TOKEN)) {
+    if ((token === "{" || token === "[") && ++depth > MAX_DEPTH) return true;
+    if (token === "}" || token === "]") depth--;
+  }
+  return false;
+}
+
 export function parseObject(text: string): JsonObject {
   let value: unknown;
   try {
@@ -17,6 +29,7 @@ export function parseObject(text: string): JsonObject {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Expected a JSON object in curly braces.");
   }
+  if (isTooDeep(text)) throw new Error(`The JSON is nested more than ${MAX_DEPTH} levels deep.`);
   return value as JsonObject;
 }
 

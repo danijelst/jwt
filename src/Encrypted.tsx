@@ -8,18 +8,29 @@ import { JsonText } from "./OverlayEditor.tsx";
 import { Parts, Result, type Outcome } from "./ui.tsx";
 
 const OUTCOME: Record<Decryption["state"], Outcome> = { decrypted: "good", failed: "bad", "missing-key": "open", error: "open" };
+/** Stretching a password takes seconds and can't be stopped, so it waits for a pause in typing. */
+const PASSWORD_DELAY = 500;
 const NO_KEY: HmacSecret = { text: "", base64url: true };
 
 /** Holds the decryption key and the decrypted content, only in memory. */
 export function useJwe(token: string) {
   const encrypted = isEncrypted(token);
   const [key, setKey] = useState(NO_KEY);
-  const [result, setResult] = useState<Decryption | null>(null);
+  const [decrypted, setDecrypted] = useState<{ token: string; result: Decryption } | null>(null);
 
   useEffect(() => {
+    if (!encrypted) return setDecrypted(null);
     let stale = false;
-    if (!encrypted) setResult(null);
-    else void decryptToken(token, key).then((r) => !stale && setResult(r));
+    const decrypt = () => void decryptToken(token, key).then((result) => !stale && setDecrypted({ token, result }));
+    if (tryKeyNeeded(decodeToken(token).header.text)?.kind !== "password") decrypt();
+    else {
+      setDecrypted(null);
+      const timer = setTimeout(decrypt, key.text ? PASSWORD_DELAY : 0);
+      return () => {
+        stale = true;
+        clearTimeout(timer);
+      };
+    }
     return () => {
       stale = true;
     };
@@ -29,7 +40,8 @@ export function useJwe(token: string) {
     encrypted,
     key,
     setKey,
-    result,
+    // The content of the previous token must not appear next to a new one.
+    result: decrypted?.token === token ? decrypted.result : null,
     clear: () => setKey(NO_KEY),
     async loadExample() {
       const { token, privateKey } = await encryptedExample();

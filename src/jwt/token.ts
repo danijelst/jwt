@@ -81,8 +81,13 @@ export async function verifyToken(token: string, keys: Keys): Promise<Verdict> {
   const { header, error } = decodeToken(token);
   if (error) return { state: "error", message: error };
   const [head, body, signature] = token.split(".") as [string, string, string];
-  const { alg: name, kid } = parseObject(header.text);
+  const { alg: name, kid, crit, b64 } = parseObject(header.text);
   if (name === "none") return { state: "unsigned" };
+  // RFC 7515, 4.1.11: a token with an extension that isn't understood must not count as valid. None are supported here.
+  if (crit !== undefined) {
+    return { state: "error", message: `The header demands extensions that are not supported here (“crit”: ${JSON.stringify(crit)}).` };
+  }
+  if (b64 === false) return { state: "error", message: "Tokens with an unencoded payload (“b64”: false) are not supported." };
   const alg = findAlgorithm(name);
   if (!alg) return { state: "error", message: unsupported(name) };
   const symmetric = alg.family === "hmac";

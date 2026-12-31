@@ -40,8 +40,9 @@ Every push to `main` is tested, built and published to GitHub Pages. Pull reques
 | `src/Encrypted.tsx` | User interface for encrypted tokens |
 | `src/theme.tsx` | Theme choice, light or dark |
 | `src/sw.js`, `pwa.ts` | Service worker, and the Vite plugin that gives it the list of files |
+| `src/visits.ts` | Counts page views |
 | `src/install.tsx` | Service worker registration and install button |
 
 ## Privacy
 
-There is no backend, only the browser processes tokens and keys. The app stores its own files and the chosen theme, never tokens or keys. Loading a JWK Set asks the given server directly, without sending the token. The page includes Rybbit for visitor statistics. The class `rr-block` excludes the app from session replay, and `src/main.tsx` keeps copy events away from the script.
+There is no backend, only the browser processes tokens and keys. The app stores its own files and the chosen theme, never tokens or keys. Loading a JWK Set asks the given server directly, without sending the token. No third-party script runs on the page. For visitor statistics, `src/visits.ts` sends one page view to Rybbit, without URL parameters and without anything entered. The page does not run inside frames of other websites.
