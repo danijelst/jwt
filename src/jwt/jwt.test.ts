@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import * as jose from "jose";
 import { ALGORITHMS } from "./algorithms.ts";
-import { checkValidity, describeClaims } from "./claims.ts";
+import { checkValidity, timeProblem } from "./claims.ts";
 import { minifyJson, prettyJson, setField } from "./json.ts";
 import { generateKeyPair, generateSecret, secretBytes } from "./keys.ts";
 import { cleanToken, decodeToken, signToken, verifyToken, type Keys } from "./token.ts";
@@ -129,6 +129,6 @@ describe("lifetime", () => {
     expect(checkValidity({}, 100).state).toBe("no-expiry");
   });
   test("recognizes milliseconds", () => {
-    expect(describeClaims({ exp: 1_800_000_000_000 }, 0)[0]!.problem).toContain("milliseconds");
+    expect(timeProblem(1_800_000_000_000)).toContain("milliseconds");
   });
 });

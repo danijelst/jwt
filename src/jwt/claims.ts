@@ -13,6 +13,7 @@ const MEANINGS: Record<string, string> = {
   scope: "Permissions",
   email: "Email address",
 };
+export const KNOWN_CLAIMS = Object.keys(MEANINGS);
 const TIME_CLAIMS = new Set(["exp", "nbf", "iat", "auth_time"]);
 
 /** Seconds since 1970 stay below this for the next 3000 years. Anything above is milliseconds. */
@@ -23,25 +24,19 @@ export function isTimestamp(value: unknown): value is number {
   return typeof value === "number" && Math.abs(value) <= MAX_SECONDS;
 }
 
-export interface Claim {
-  name: string;
-  meaning?: string;
-  value: string;
-  problem?: string;
+export function isTimeClaim(name: string): boolean {
+  return TIME_CLAIMS.has(name);
 }
 
-export function describeClaims(payload: JsonObject, now: number): Claim[] {
-  return Object.entries(payload).map(([name, raw]) => {
-    const claim: Claim = {
-      name,
-      meaning: Object.hasOwn(MEANINGS, name) ? MEANINGS[name] : undefined,
-      value: typeof raw === "string" ? raw : JSON.stringify(raw),
-    };
-    if (!TIME_CLAIMS.has(name)) return claim;
-    if (typeof raw !== "number") return { ...claim, problem: "Must be a number of seconds since 1970." };
-    if (raw > MAX_SECONDS) return { ...claim, problem: "Looks like milliseconds. JWT counts in seconds." };
-    return { ...claim, value: `${formatTime(raw)} (${relative(raw - now)})` };
-  });
+export function meaningOf(name: string): string | undefined {
+  return Object.hasOwn(MEANINGS, name) ? MEANINGS[name] : undefined;
+}
+
+/** Why the value of a time claim is not a usable time. */
+export function timeProblem(value: unknown): string | undefined {
+  if (typeof value !== "number") return "Must be a number of seconds since 1970.";
+  if (value > MAX_SECONDS) return "Looks like milliseconds. JWT counts in seconds.";
+  if (!isTimestamp(value)) return "This is not a usable date.";
 }
 
 export type Validity = { state: "active" | "expired" | "not-yet" | "no-expiry" | "unreadable"; message: string };
@@ -57,11 +52,6 @@ export function checkValidity(payload: JsonObject, now: number): Validity {
   if (typeof nbf === "number" && now < nbf) return { state: "not-yet", message: `Not valid yet, starts ${relative(nbf - now)}` };
   if (typeof exp === "number") return { state: "active", message: `Expires ${relative(exp - now)}` };
   return { state: "no-expiry", message: "Never expires, “exp” is missing" };
-}
-
-function formatTime(seconds: number): string {
-  const date = new Date(seconds * 1000);
-  return Number.isNaN(date.getTime()) ? String(seconds) : date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "medium" });
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

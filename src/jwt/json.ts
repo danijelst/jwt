@@ -59,33 +59,59 @@ export function prettyJson(text: string): string {
   return out;
 }
 
-/** Sets a top-level field and leaves all other values untouched. */
-export function setField(text: string, name: string, value: unknown): string {
+interface Field {
+  name: string;
+  /** Token range of the value. The name is at start - 2. */
+  start: number;
+  end: number;
+}
+
+function topLevelFields(tokens: string[]): Field[] {
+  const fields: Field[] = [];
+  let i = 1;
+  while (i < tokens.length - 1) {
+    const start = i + 2;
+    let end = start;
+    let nested = 0;
+    do {
+      const token = tokens[end]!;
+      if (token === "{" || token === "[") nested++;
+      if (token === "}" || token === "]") nested--;
+      end++;
+    } while (nested > 0);
+    fields.push({ name: JSON.parse(tokens[i]!), start, end });
+    i = end + 1;
+  }
+  return fields;
+}
+
+/** Top-level fields in text order with their values as JSON text. If a name repeats, the last one counts, as in JSON.parse. */
+export function readFields(text: string): Map<string, string> {
   parseObject(text);
   const tokens = text.match(TOKEN) ?? [];
-  const literal = JSON.stringify(value);
-  let depth = 0;
-  let start = -1;
-  let end = -1;
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i]!;
-    if (depth === 1 && tokens[i + 1] === ":" && token.startsWith('"') && JSON.parse(token) === name) {
-      start = i + 2;
-      end = start;
-      let nested = 0;
-      do {
-        const t = tokens[end]!;
-        if (t === "{" || t === "[") nested++;
-        if (t === "}" || t === "]") nested--;
-        end++;
-      } while (nested > 0);
-      i = end - 1;
-      continue;
-    }
-    if (token === "{" || token === "[") depth++;
-    if (token === "}" || token === "]") depth--;
-  }
-  if (start >= 0) tokens.splice(start, end - start, literal);
-  else tokens.splice(-1, 0, ...(tokens.length > 2 ? [","] : []), JSON.stringify(name), ":", literal);
+  return new Map(topLevelFields(tokens).map(({ name, start, end }) => [name, tokens.slice(start, end).join("")]));
+}
+
+/** Sets a top-level field and leaves all other values untouched. */
+export function setField(text: string, name: string, value: unknown): string {
+  return setFieldJson(text, name, JSON.stringify(value));
+}
+
+/** Like setField, but takes the value as JSON text so that large numbers are not rounded. */
+export function setFieldJson(text: string, name: string, json: string): string {
+  parseObject(text);
+  const tokens = text.match(TOKEN) ?? [];
+  const field = topLevelFields(tokens).findLast((f) => f.name === name);
+  if (field) tokens.splice(field.start, field.end - field.start, json);
+  else tokens.splice(-1, 0, ...(tokens.length > 2 ? [","] : []), JSON.stringify(name), ":", json);
   return prettyJson(tokens.join(""));
+}
+
+export function removeField(text: string, name: string): string {
+  parseObject(text);
+  const tokens = text.match(TOKEN) ?? [];
+  const kept = topLevelFields(tokens)
+    .filter((f) => f.name !== name)
+    .map((f) => tokens.slice(f.start - 2, f.end).join(""));
+  return prettyJson(`{${kept.join(",")}}`);
 }
