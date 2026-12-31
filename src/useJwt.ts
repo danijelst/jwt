@@ -3,6 +3,7 @@ import { findAlgorithm } from "./jwt/algorithms.ts";
 import { cleanToken } from "./jwt/clean.ts";
 import { parseObject, prettyJson, setField, tryParseObject } from "./jwt/json.ts";
 import { generateKeyPair, generateSecret } from "./jwt/keys.ts";
+import type { LoadedJwks } from "./jwt/jwks.ts";
 import type { JwkSetEntry } from "./jwt/jwkSet.ts";
 import { decodeToken, encodeUnsigned, hasSigningKey, headerOf, signToken, verifyToken, type Keys, type Verdict } from "./jwt/token.ts";
 
@@ -47,6 +48,7 @@ export function useJwt() {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   // The JWK Set being created. It holds public keys only.
   const [jwkSet, setJwkSet] = useState<JwkSetEntry[]>([]);
+  const [loadedJwks, setLoadedJwks] = useState<LoadedJwks>();
   const [signError, setSignError] = useState<string>();
   // Signing is asynchronous. Only the result of the latest input counts.
   const revision = useRef(0);
@@ -106,6 +108,8 @@ export function useJwt() {
     alg,
     verdict,
     signError,
+    /** Where the public key came from, until the key field is changed. */
+    jwksUrl: loadedJwks?.text === keys.publicKey ? loadedJwks.url : undefined,
     jwkSet,
     setJwkSet,
     headerProblem: problemOf(doc.header),
@@ -138,6 +142,10 @@ export function useJwt() {
     setSigningKeys: (change: Partial<Keys>) => update(doc, { ...keys, ...change }),
     /** A verification key does not change the token. */
     setPublicKey: (publicKey: string) => setKeys((current) => ({ ...current, publicKey })),
+    setLoadedJwks(jwks: LoadedJwks) {
+      setLoadedJwks(jwks);
+      setKeys((current) => ({ ...current, publicKey: jwks.text }));
+    },
     async generateKeys() {
       const algorithm = findAlgorithm(alg);
       if (!algorithm) return;

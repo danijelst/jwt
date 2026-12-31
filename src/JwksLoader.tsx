@@ -22,8 +22,8 @@ export function JwksLoader({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
     try {
       const jwks = await loadJwks(url, current.signal);
       if (current.signal.aborted) return;
-      jwt.setPublicKey(jwks);
-      setLoaded(jwks);
+      jwt.setLoadedJwks(jwks);
+      setLoaded(jwks.text);
     } catch (e) {
       if (current.signal.aborted) return;
       setError((e as Error).message);
