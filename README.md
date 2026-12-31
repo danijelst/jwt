@@ -8,7 +8,7 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 - **Verify:** The result stands right below the token, in green or red. The lifetime (`exp`, `nbf`) is shown separately.
 - **Workbench:** On wide screens the token stays in view next to its parts. On phones the parts are behind tabs. Each part has a sentence on what it is for.
 - **Encrypted tokens (JWE):** Recognized and decrypted with your own key: RSA-OAEP, ECDH-ES, AES key wrap, a shared key (`dir`) or a password (PBES2). A signed token inside can be opened with one click.
-- **Code examples:** Code that verifies the current token on a server, for Node.js (jose), Python (PyJWT) and Java (JJWT).
+- **Code examples:** Code that verifies the current token, for Node.js and React (jose), Python (PyJWT), Java (JJWT), Go (golang-jwt) and Rust (jsonwebtoken).
 - **Security notes:** Warns about `alg: none`, short secrets, a missing or distant expiry, keys supplied in the header, and confidential claims.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
 - **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. A JWK Set can also be loaded from its URL or the issuer's domain, if the provider allows access from browsers (CORS). The `kid` in the header picks the key. Key pairs and secrets can be generated.
