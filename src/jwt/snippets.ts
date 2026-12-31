@@ -6,7 +6,7 @@ export interface SnippetInput {
   payload: JsonObject;
   /** Whether the HMAC secret is stored Base64URL-encoded. */
   base64url: boolean;
-  /** Address of the JWK Set, if the public key was loaded from one. */
+  /** Address of the JWK Set to look up the public key in. Python and Java need a kid in the token for that. */
   jwksUrl?: string;
 }
 
@@ -74,7 +74,7 @@ function python({ alg, payload, base64url, jwksUrl }: SnippetInput): string {
     remote && `jwks = jwt.PyJWKClient(${quote(remote)})`,
     !hmac && !jwksUrl && 'key = os.environ["JWT_PUBLIC_KEY"]',
     "",
-    "# Raises jwt.InvalidTokenError if the signature or a claim is not valid.",
+    "# Raises jwt.PyJWTError if the signature or a claim is not valid.",
     "def verify(token):",
     remote && "    key = jwks.get_signing_key_from_jwt(token).key",
     "    return jwt.decode(",
@@ -112,6 +112,7 @@ function java({ alg, payload, base64url, jwksUrl }: SnippetInput): string {
     hmac && !base64url && '        byte[] secret = System.getenv("JWT_SECRET").getBytes(StandardCharsets.UTF_8);',
     hmac && base64url && '        byte[] secret = Base64.getUrlDecoder().decode(System.getenv("JWT_SECRET"));',
     hmac && `        SecretKey key = new SecretKeySpec(secret, "HmacSHA${alg.name.slice(2)}");`,
+    remote && "        // Loaded once: after a key rotation, create a new TokenVerifier.",
     remote && "        JwkSet keys;",
     remote && `        try (var in = URI.create(${quote(remote)}).toURL().openStream()) {`,
     remote && "            keys = Jwks.setParser().build().parse(in);",
@@ -123,8 +124,8 @@ function java({ alg, payload, base64url, jwksUrl }: SnippetInput): string {
     `            .sig().clear().add(Jwts.SIG.${alg.name}).and()`,
     !remote && "            .verifyWith(key)",
     remote && "            .keyLocator(header -> keys.getKeys().stream()",
-    remote && "                .filter(jwk -> header.get(\"kid\").equals(jwk.getId()))",
-    remote && "                .findFirst().orElseThrow().toKey())",
+    remote && "                .filter(jwk -> jwk.getId() != null && jwk.getId().equals(header.get(\"kid\")))",
+    remote && "                .findFirst().orElseThrow(() -> new JwtException(\"unknown kid\")).toKey())",
     issuer && `            .requireIssuer(${issuer})`,
     audience && `            .requireAudience(${audience})`,
     "            .build();",

@@ -23,7 +23,7 @@ test("loads a JWK Set and verifies the token by kid", async () => {
   const pairs = await Promise.all([0, 1].map(() => jose.generateKeyPair("RS256", { extractable: true })));
   const keys = await Promise.all(pairs.map(async (p, i) => ({ ...(await jose.exportJWK(p.publicKey)), kid: `k${i}`, x5c: ["x"] })));
   serve({ [URL_]: JSON.stringify({ keys }) });
-  const publicKey = await loadJwks(` ${URL_} `, signal);
+  const { text: publicKey } = await loadJwks(` ${URL_} `, signal);
   const privateKey = await jose.exportPKCS8(pairs[1]!.privateKey);
   const token = await signToken('{"alg":"RS256","kid":"k1"}', "{}", { ...noKeys, privateKey });
   expect(await verifyToken(token, { ...noKeys, publicKey })).toEqual({ state: "valid" });
@@ -39,7 +39,9 @@ test("finds the JWK Set through the discovery document", async () => {
     [URL_]: set,
   });
   for (const input of ["example.com", "https://example.com/", "https://example.com/.well-known/openid-configuration"]) {
-    expect(JSON.parse(await loadJwks(input, signal))).toEqual(JSON.parse(set));
+    const { url, text } = await loadJwks(input, signal);
+    expect(url).toBe(URL_);
+    expect(JSON.parse(text)).toEqual(JSON.parse(set));
   }
 });
 

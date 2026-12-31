@@ -3,14 +3,17 @@ import { CopyButton } from "./App.tsx";
 import { findAlgorithm } from "./jwt/algorithms.ts";
 import { tryParseObject } from "./jwt/json.ts";
 import { LANGUAGES } from "./jwt/snippets.ts";
+import { headerOf } from "./jwt/token.ts";
 import type { Jwt } from "./useJwt.ts";
 
 export function CodeExamples({ jwt }: { jwt: Jwt }) {
   const [selected, setSelected] = useState(0);
   const language = LANGUAGES[selected]!;
   const alg = findAlgorithm(jwt.alg);
-  const code =
-    alg && language.code({ alg, payload: tryParseObject(jwt.payload) ?? {}, base64url: jwt.keys.secret.base64url });
+  const hasKid = typeof headerOf(jwt.header).kid === "string";
+  const jwksUrl = hasKid ? jwt.jwksUrl : undefined;
+  const payload = tryParseObject(jwt.payload) ?? {};
+  const code = alg && language.code({ alg, payload, base64url: jwt.keys.secret.base64url, jwksUrl });
 
   return (
     <section aria-labelledby="code-title" className="mt-6 overflow-hidden rounded-md bg-sheet">
@@ -40,8 +43,11 @@ export function CodeExamples({ jwt }: { jwt: Jwt }) {
                   <>
                     Put your secret in the environment variable <Code>JWT_SECRET</Code>.
                   </>
+                ) : jwksUrl ? (
+                  <>The code loads the public key from your JWKS URL and picks it by the token's kid.</>
                 ) : (
                   <>
+                    {jwt.jwksUrl && "This token has no kid to look up a key by, so the code uses one fixed key. "}
                     Put your public key as PEM (“BEGIN PUBLIC KEY”) in the environment variable <Code>JWT_PUBLIC_KEY</Code>.
                   </>
                 )}{" "}

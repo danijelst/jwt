@@ -5,18 +5,26 @@ import { selectJwk, type Jwk } from "./keys.ts";
 const DISCOVERY = "/.well-known/openid-configuration";
 const TIMEOUT = 10_000;
 
+export interface LoadedJwks {
+  /** Address of the JWK Set itself, also when it was found through a discovery document. */
+  url: string;
+  /** The JWK Set as JSON text. */
+  text: string;
+}
+
 /** Loads a JWK Set from its own address, a discovery document or a bare domain. */
-export async function loadJwks(input: string, signal: AbortSignal): Promise<string> {
+export async function loadJwks(input: string, signal: AbortSignal): Promise<LoadedJwks> {
   let url = checkUrl(input);
   if (url.pathname === "/" && !url.search) url = new URL(DISCOVERY, url);
   let source = await fetchJson(url, signal);
   if (!Array.isArray(source.keys) && typeof source.jwks_uri === "string") {
-    source = await fetchJson(checkUrl(source.jwks_uri), signal);
+    url = checkUrl(source.jwks_uri);
+    source = await fetchJson(url, signal);
   }
   if (!Array.isArray(source.keys)) throw new Error("This address returns neither a JWK Set nor an OpenID configuration.");
   const keys = source.keys.filter((key) => typeof key === "object" && key !== null);
   if (keys.length === 0) throw new Error("The JWK Set at this address is empty.");
-  return prettyJson(JSON.stringify({ keys }));
+  return { url: url.href, text: prettyJson(JSON.stringify({ keys })) };
 }
 
 function checkUrl(input: string): URL {
