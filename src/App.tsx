@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { CodeExamples } from "./CodeExamples.tsx";
 import { ALGORITHMS, findAlgorithm, type Algorithm } from "./jwt/algorithms.ts";
 import { checkValidity, describeClaims, type Validity } from "./jwt/claims.ts";
 import { tryParseObject } from "./jwt/json.ts";
 import type { HmacSecret } from "./jwt/keys.ts";
 import type { Verdict } from "./jwt/token.ts";
 import { findWarnings, secretLength, type Warning } from "./jwt/warnings.ts";
+import { CodeExamples } from "./CodeExamples.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
 
