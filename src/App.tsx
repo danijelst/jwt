@@ -5,9 +5,9 @@ import { tryParseObject } from "./jwt/json.ts";
 import type { HmacSecret } from "./jwt/keys.ts";
 import type { Verdict } from "./jwt/token.ts";
 import { findWarnings, secretLength, type Warning } from "./jwt/warnings.ts";
-import { CodeExamples } from "./CodeExamples.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
+import { CodeExamples } from "./CodeExamples.tsx";
 
 const SIGNATURE_COLOR = { valid: "bg-valid", invalid: "bg-broken", unsigned: "bg-broken", "missing-key": "bg-open", error: "bg-open" };
 
