@@ -4,8 +4,9 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 
 - **Decode:** Paste a token, and its header and payload appear as JSON. It is also found inside an Authorization header, a curl command, a JSON response or a URL, with quotes and line breaks removed.
 - **Create:** Change the header, payload or key, and the token is signed again right away.
-- **Claims form:** Edit, add and remove claims with fitting fields and a date picker. The form and the JSON stay in sync.
-- **Verify:** The signature wears the color of its result. The lifetime (`exp`, `nbf`) is shown separately.
+- **Claims form:** Edit, add and remove claims with fitting fields and a date picker. The form and the JSON are two views of the same payload.
+- **Verify:** The result stands right below the token, in green or red. The lifetime (`exp`, `nbf`) is shown separately.
+- **Workbench:** On wide screens the token stays in view next to its parts. On phones the parts are behind tabs. Each part has a sentence on what it is for.
 - **Encrypted tokens (JWE):** Recognized and decrypted with your own key: RSA-OAEP, ECDH-ES, AES key wrap, a shared key (`dir`) or a password (PBES2). A signed token inside can be opened with one click.
 - **Code examples:** Code that verifies the current token on a server, for Node.js (jose), Python (PyJWT) and Java (JJWT).
 - **Security notes:** Warns about `alg: none`, short secrets, a missing or distant expiry, keys supplied in the header, and confidential claims.
@@ -35,6 +36,7 @@ Every push to `main` is tested, built and published to GitHub Pages. Pull reques
 | `src/jwt/` | JWT logic without UI, cryptography through WebCrypto, for encrypted tokens through jose |
 | `src/useJwt.ts` | Keeps token, editors and keys in sync |
 | `src/App.tsx` | User interface |
+| `src/ui.tsx` | Shared pieces: tabs, token parts, result, copy button |
 | `src/Encrypted.tsx` | User interface for encrypted tokens |
 | `src/theme.tsx` | Theme choice, light or dark |
 | `src/sw.js`, `pwa.ts` | Service worker, and the Vite plugin that gives it the list of files |

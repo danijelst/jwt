@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { CopyButton } from "./App.tsx";
 import { findAlgorithm } from "./jwt/algorithms.ts";
 import { tryParseObject } from "./jwt/json.ts";
 import { LANGUAGES } from "./jwt/snippets.ts";
 import { headerOf } from "./jwt/token.ts";
+import { CopyButton } from "./ui.tsx";
 import type { Jwt } from "./useJwt.ts";
 
 export function CodeExamples({ jwt }: { jwt: Jwt }) {
@@ -16,16 +16,16 @@ export function CodeExamples({ jwt }: { jwt: Jwt }) {
   const code = alg && language.code({ alg, payload, base64url: jwt.keys.secret.base64url, jwksUrl });
 
   return (
-    <section aria-labelledby="code-title" className="mt-6 overflow-hidden rounded-md bg-sheet">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
+    <section aria-labelledby="code-title" className="mt-12 border-t border-line pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
         <h2 id="code-title" className="text-lg font-bold">
           Verify in your code
         </h2>
-        <div role="group" aria-label="Language" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Language" className="flex flex-wrap gap-x-5">
           {LANGUAGES.map(({ name }, i) => (
             <button
               key={name}
-              className="button aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-sheet"
+              className="tab"
               aria-pressed={i === selected}
               onClick={() => setSelected(i)}
             >
@@ -36,7 +36,7 @@ export function CodeExamples({ jwt }: { jwt: Jwt }) {
       </div>
       {alg && code ? (
         <>
-          <div className="flex flex-wrap items-start justify-between gap-3 px-3 pt-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 pt-3">
             <div className="max-w-[70ch] text-sm text-soft">
               <p>
                 {alg.family === "hmac" ? (
@@ -63,13 +63,13 @@ export function CodeExamples({ jwt }: { jwt: Jwt }) {
             tabIndex={0}
             role="region"
             aria-label="Code example"
-            className="overflow-x-auto p-3 font-mono text-sm leading-relaxed [font-stretch:75%] [font-variant-ligatures:none]"
+            className="well mt-3 overflow-x-auto p-3 font-mono text-sm leading-relaxed [font-stretch:75%] [font-variant-ligatures:none]"
           >
             {code}
           </pre>
         </>
       ) : (
-        <p className="p-3 text-soft">
+        <p className="mt-3 text-soft">
           {jwt.alg === "none"
             ? "With “none” there is no signature to verify. Your server should reject this token."
             : "Choose an algorithm in the header to see the code."}

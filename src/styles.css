@@ -1,35 +1,37 @@
 @import "tailwindcss";
 
-/* Header and payload have fixed colors. The signature wears the color of its verification result. */
+/*
+ * Neutral surfaces. Blue and violet mark header and payload, as text in the token and as a thin line.
+ * Green and red only say valid and invalid.
+ */
 @theme {
   --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --font-mono: "Martian Mono Variable", ui-monospace, monospace;
-  --color-head: #00648c;
-  --color-body: #6b2fb3;
-  --color-valid: #0a7a4b;
-  --color-broken: #c4231c;
-  --color-open: #56607c;
   --color-page: var(--page);
   --color-sheet: var(--sheet);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-line: var(--line);
-  --color-alert: var(--alert);
-  --color-json-key: var(--json-key);
-  --color-json-value: var(--json-value);
+  --color-edge: var(--edge);
+  --color-head: var(--head);
+  --color-body: var(--body);
+  --color-valid: var(--valid);
+  --color-broken: var(--broken);
 }
 
 /* light-dark() picks by color-scheme: the browser's setting, unless a theme is chosen (src/theme.tsx). */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#e6ebf4, #161d36);
-  --sheet: light-dark(#fff, #202947);
-  --ink: light-dark(#111a3a, #edf1fb);
-  --soft: light-dark(#4d587a, #b0bad6);
-  --line: light-dark(#a9b4cd, #56638c);
-  --alert: light-dark(#b01c16, #ff9d94);
-  --json-key: light-dark(#6b2fb3, #d0adff);
-  --json-value: light-dark(#00648c, #84d3f5);
+  --page: light-dark(#f3f3f3, #1c1c1d);
+  --sheet: light-dark(#fff, #272728);
+  --ink: light-dark(#1d1d1f, #ededed);
+  --soft: light-dark(#5a5a5e, #b3b3b6);
+  --line: light-dark(#d6d6d8, #414143);
+  --edge: light-dark(#8a8a8e, #7d7d81);
+  --head: light-dark(#00648c, #7fcdf0);
+  --body: light-dark(#6b2fb3, #cfaaff);
+  --valid: light-dark(#0a7a4b, #62d29c);
+  --broken: light-dark(#b8201a, #ff9b92);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -54,13 +56,40 @@
 
 @layer components {
   .button {
-    @apply min-h-10 rounded border border-line bg-sheet px-3 text-sm font-medium text-ink;
+    @apply min-h-10 rounded border border-edge bg-sheet px-3 text-sm font-medium text-ink;
   }
-  .button:hover {
+  .button:not(:disabled):hover {
     border-color: var(--ink);
   }
+  .plain {
+    @apply min-h-10 shrink-0 text-sm font-medium underline underline-offset-4;
+  }
+  .button:disabled,
+  .plain:disabled {
+    opacity: 0.6;
+  }
+  .tab {
+    @apply -mb-px min-h-11 border-b-2 border-transparent text-soft;
+  }
+  .tab:hover {
+    color: var(--ink);
+  }
+  .tab:is([aria-selected="true"], [aria-pressed="true"]) {
+    @apply border-ink font-bold text-ink;
+  }
   .field {
-    @apply w-full rounded border border-line bg-sheet px-3 py-2 text-base text-ink;
+    @apply w-full rounded border border-edge bg-sheet px-3 py-2 text-base text-ink;
+  }
+  .well {
+    @apply rounded border border-line bg-sheet;
+  }
+  /* The editor may be taller than its well, so the well shows the focus. */
+  .well:has(textarea:focus-visible) {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .well textarea:focus-visible {
+    outline: none;
   }
 
   /* The text field sits exactly on top of the colored copy of its content. */
@@ -97,27 +126,35 @@
     background: color-mix(in srgb, var(--ink) 30%, transparent);
   }
   .token {
-    font-size: 1rem;
-    line-height: 2;
+    line-height: 1.75;
   }
   .token > * {
     word-break: break-all;
   }
-  .segment {
-    padding-block: 0.3em;
-    color: #fff;
-    transition: background-color 0.25s;
-  }
 }
 
-@media (min-width: 48rem) {
-  .token {
-    font-size: 1.25rem;
+/* A long token scrolls in its own well, so that the result and the parts stay in reach. */
+.token-well {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+@media (min-width: 64rem) {
+  .token-well {
+    max-height: 28rem;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .segment {
-    transition: none;
+@media (min-width: 64rem) and (min-height: 34rem) {
+  .bench-token {
+    position: sticky;
+    top: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+    /* Room for focus outlines, which the scroll area would cut off. */
+    margin: -0.5rem;
+    padding: 0.5rem;
+  }
+  .token-well {
+    flex-shrink: 0;
+    max-height: 55dvh;
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { ClaimsForm } from "./ClaimsForm.tsx";
 import { ALGORITHMS, findAlgorithm, type Algorithm } from "./jwt/algorithms.ts";
 import { checkValidity, type Validity } from "./jwt/claims.ts";
@@ -12,36 +12,41 @@ import { JwkSetBuilder } from "./JwkSetBuilder.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { ThemeSelect } from "./theme.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
-import { EncryptedPanels, EncryptedResult, useJwe } from "./Encrypted.tsx";
+import { EncryptedParts, EncryptedResult, useJwe } from "./Encrypted.tsx";
 import { CodeExamples } from "./CodeExamples.tsx";
+import { CopyButton, isWide, Parts, Result, Tabs, type Outcome } from "./ui.tsx";
 
-const SIGNATURE_COLOR = { valid: "bg-valid", invalid: "bg-broken", unsigned: "bg-broken", "missing-key": "bg-open", error: "bg-open" };
+const OUTCOME: Record<Verdict["state"], Outcome> = {
+  valid: "good",
+  invalid: "bad",
+  unsigned: "bad",
+  "missing-key": "open",
+  error: "open",
+};
+const SIGNED_COLORS = ["text-head", "text-body", "text-soft"];
+const ENCRYPTED_COLORS = ["text-head", "text-soft", "text-soft", "text-body", "text-soft"];
 
 export function App() {
   const jwt = useJwt();
   const jwe = useJwe(jwt.token);
   const now = useNow();
-  const signatureColor = jwt.verdict ? SIGNATURE_COLOR[jwt.verdict.state] : "bg-open";
-  const segmentColors = jwe.encrypted ? ["bg-head", "bg-open", "bg-open", "bg-body", jwe.color] : ["bg-head", "bg-body", signatureColor];
   const header = tryParseObject(jwt.header);
   const payload = tryParseObject(jwt.payload);
   const warnings = jwt.token && header && payload ? findWarnings(header, payload, jwt.keys.secret, now) : [];
 
   return (
-    <div className="mx-auto max-w-[96rem] px-4 pb-12 sm:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 py-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">JWT Debugger</h1>
-          <p className="mt-1 max-w-[60ch] text-soft">
-            Paste a token or edit its parts. Tokens and keys never leave your browser.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="mx-auto max-w-[84rem] px-4 pb-16 sm:px-8">
+      <header className="grid grid-cols-[1fr_auto] items-center gap-x-2 py-4 lg:grid-cols-[1fr_auto_auto] lg:py-6">
+        <h1 className="text-xl font-bold tracking-tight">JWT Debugger</h1>
+        <p className="text-sm text-soft max-lg:col-span-2 max-lg:mt-1 lg:row-start-2">
+          Paste a token or edit its parts. Tokens and keys never leave your browser.
+        </p>
+        <div className="flex flex-wrap gap-2 max-lg:col-span-2 max-lg:mt-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <button className="button" onClick={jwt.loadExample}>
-            Load example
+            Example
           </button>
           <button className="button" onClick={() => void jwe.loadExample().then(jwt.setToken)}>
-            Load encrypted example
+            Encrypted example
           </button>
           <button
             className="button"
@@ -50,60 +55,94 @@ export function App() {
               jwe.clear();
             }}
           >
-            Clear all
+            Clear
           </button>
-          <CopyButton text={jwt.token} label="Copy token" />
           <InstallButton />
+        </div>
+        <div className="col-start-2 row-start-1 lg:col-start-3 lg:row-span-2">
           <ThemeSelect />
         </div>
       </header>
 
       <main>
-        <section aria-label="Token" className="overflow-hidden rounded-md bg-sheet">
-          <OverlayEditor
-            id="token"
-            label="JSON Web Token"
-            value={jwt.token}
-            onChange={jwt.setToken}
-            className="token min-h-32"
-            placeholder="Paste a token, or text that contains one"
-            describedBy="result"
-          >
-            <TokenText token={jwt.token} colors={segmentColors} />
-          </OverlayEditor>
-          {jwe.encrypted ? (
-            <EncryptedResult jwe={jwe} now={now} />
-          ) : (
-            <Result verdict={jwt.verdict} validity={payload && checkValidity(payload, now)} />
-          )}
-          <Warnings warnings={warnings} />
-        </section>
+        <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <section aria-label="Token" className="bench-token flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg leading-snug font-bold">Token</h2>
+              <CopyButton text={jwt.token} label="Copy" name="Copy token" plain />
+            </div>
+            <div className="well token-well">
+              <OverlayEditor
+                id="token"
+                label="JSON Web Token"
+                value={jwt.token}
+                onChange={jwt.setToken}
+                className="token min-h-24 lg:min-h-40"
+                placeholder="Paste a token, or text that contains one"
+                describedBy="result"
+              >
+                <TokenText token={jwt.token} colors={jwe.encrypted ? ENCRYPTED_COLORS : SIGNED_COLORS} />
+              </OverlayEditor>
+            </div>
+            {jwe.encrypted ? (
+              <EncryptedResult jwe={jwe} now={now} />
+            ) : (
+              <SignatureResult verdict={jwt.verdict} validity={payload && checkValidity(payload, now)} />
+            )}
+            <Warnings warnings={warnings} />
+          </section>
 
-        {jwe.encrypted && <EncryptedPanels jwe={jwe} header={jwt.header} openToken={jwt.setToken} />}
-        <div hidden={jwe.encrypted} className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)]">
-          <Panel title="Header" color="bg-head" copy={jwt.header}>
-            <AlgorithmSelect jwt={jwt} />
-            <JsonEditor id="header" label="Header as JSON" value={jwt.header} onChange={jwt.setHeader} problem={jwt.headerProblem} />
-          </Panel>
-
-          <Panel title="Payload" color="bg-body" copy={jwt.payload}>
-            <JsonEditor id="payload" label="Payload as JSON" value={jwt.payload} onChange={jwt.setPayload} problem={jwt.payloadProblem} />
-            <ClaimsForm payload={jwt.payload} onChange={jwt.setPayload} now={now} />
-          </Panel>
-
-          <Panel title="Signature" color={signatureColor}>
-            <KeyFields jwt={jwt} />
-          </Panel>
+          <div className="min-w-0">
+            {jwe.encrypted && <EncryptedParts jwe={jwe} header={jwt.header} openToken={jwt.setToken} />}
+            <div hidden={jwe.encrypted}>
+              <Parts
+                initial="payload"
+                parts={[
+                  {
+                    id: "header",
+                    title: "Header",
+                    line: "border-head",
+                    note: "Says which algorithm signed the token.",
+                    copy: jwt.header,
+                    problem: !!jwt.headerProblem,
+                    content: (
+                      <div className="grid items-start gap-4 sm:grid-cols-2">
+                        <AlgorithmSelect jwt={jwt} />
+                        <JsonEditor id="header" label="Header as JSON" value={jwt.header} onChange={jwt.setHeader} problem={jwt.headerProblem} />
+                      </div>
+                    ),
+                  },
+                  {
+                    id: "payload",
+                    title: "Payload",
+                    line: "border-body",
+                    note: "Carries the claims. Anyone can read them.",
+                    copy: jwt.payload,
+                    problem: !!jwt.payloadProblem,
+                    content: <PayloadEditor jwt={jwt} now={now} />,
+                  },
+                  {
+                    id: "signature",
+                    title: "Signature",
+                    line: "border-edge",
+                    note: "Shows whether someone changed the token.",
+                    problem: !!jwt.signError,
+                    content: <KeyFields jwt={jwt} />,
+                  },
+                ]}
+              />
+            </div>
+          </div>
         </div>
 
         {!jwe.encrypted && (
           <>
-            <JwkSetBuilder jwt={jwt} />
             <CodeExamples jwt={jwt} />
+            <JwkSetBuilder jwt={jwt} />
           </>
         )}
 
-        <aside hidden={jwe.encrypted} className="mt-10 max-w-[70ch] text-soft">
+        <aside hidden={jwe.encrypted} className="mt-12 max-w-[70ch] border-t border-line pt-6 text-soft">
           <h2 className="text-lg font-bold text-ink">Signed does not mean encrypted</h2>
           <p className="mt-1">
             Anyone who has the token can read its header and payload, even without a key. Passwords and confidential data
@@ -113,6 +152,32 @@ export function App() {
         </aside>
       </main>
     </div>
+  );
+}
+
+/** Form and JSON edit the same text. Both stay mounted, so unfinished input survives a tab change. */
+function PayloadEditor({ jwt, now }: { jwt: Jwt; now: number }) {
+  const [view, setView] = useState(() => (isWide() ? "json" : "form"));
+  return (
+    <>
+      <Tabs
+        label="Edit the payload as"
+        tabs={[
+          { id: "form", label: "Form" },
+          { id: "json", label: "JSON", problem: !!jwt.payloadProblem },
+        ]}
+        selected={view}
+        onSelect={setView}
+        prefix="payload"
+        className="mb-3"
+      />
+      <div id="payload-form" role="tabpanel" aria-labelledby="payload-form-tab" hidden={view !== "form"}>
+        <ClaimsForm payload={jwt.payload} onChange={jwt.setPayload} now={now} />
+      </div>
+      <div id="payload-json" role="tabpanel" aria-labelledby="payload-json-tab" hidden={view !== "json"}>
+        <JsonEditor id="payload" label="Payload as JSON" value={jwt.payload} onChange={jwt.setPayload} problem={jwt.payloadProblem} />
+      </div>
+    </>
   );
 }
 
@@ -129,111 +194,69 @@ function TokenText({ token, colors }: { token: string; colors: string[] }) {
   return token.split(".").map((part, i) => (
     <span key={i}>
       {i > 0 && "."}
-      <span className={`segment ${colors[i] ?? "bg-open"}`}>{part}</span>
+      <span className={colors[i] ?? "text-soft"}>{part}</span>
     </span>
   ));
 }
 
-function Result({ verdict, validity }: { verdict: Verdict | null; validity: Validity | null }) {
+function SignatureResult({ verdict, validity }: { verdict: Verdict | null; validity: Validity | null }) {
   let text = "No token yet";
-  let color = "bg-open";
   if (verdict) {
-    color = SIGNATURE_COLOR[verdict.state];
     if (verdict.state === "valid") text = "Signature valid";
     else if (verdict.state === "invalid") text = "Signature invalid: the key or the content doesn't match";
     else if (verdict.state === "unsigned") text = "Not signed: no server may trust this token";
     else text = verdict.message;
   }
-  return <ResultBar text={text} color={color} validity={verdict && validity} />;
-}
-
-export function ResultBar({ text, color, validity }: { text: string; color: string; validity: Validity | null }) {
-  const late = validity && validity.state !== "active" && validity.state !== "no-expiry";
-  return (
-    <div id="result" className="flex flex-wrap font-medium">
-      <p role="status" className={`grow px-3 py-3 text-white ${color}`}>
-        {text}
-      </p>
-      {validity && (
-        <p className={`px-3 py-3 ${late ? "bg-broken text-white" : "text-ink"}`}>{validity.message}</p>
-      )}
-    </div>
-  );
+  return <Result text={text} outcome={verdict ? OUTCOME[verdict.state] : "open"} validity={verdict && validity} />;
 }
 
 function Warnings({ warnings }: { warnings: Warning[] }) {
+  const [open] = useState(isWide);
   if (warnings.length === 0) return null;
   return (
-    <div className="px-3 py-4">
-      <h2 className="font-bold">Security notes</h2>
-      <ul className="mt-2 grid gap-x-8 gap-y-3 md:grid-cols-2">
+    <details open={open} className="border-t border-line pt-1">
+      <summary className="min-h-10 content-center font-bold">
+        {warnings.length === 1 ? "1 security note" : `${warnings.length} security notes`}
+      </summary>
+      <ul className="space-y-3 pb-1">
         {warnings.map((warning) => (
-          <li key={warning.title} className="text-sm">
-            <span className="block font-bold text-alert wrap-anywhere">{warning.title}</span>
+          <li key={warning.title} className="text-sm text-soft">
+            <span className="block font-bold text-ink wrap-anywhere">{warning.title}</span>
             {warning.detail}
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-export function Panel({ title, color, copy, children }: { title: string; color: string; copy?: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="overflow-hidden rounded-md bg-sheet">
-      <div className={`flex min-h-12 items-center justify-between px-3 text-white ${color}`}>
-        <h2 className="text-lg font-bold">{title}</h2>
-        {copy !== undefined && <CopyButton text={copy} label="Copy" name={`Copy ${title.toLowerCase()}`} plain />}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-export function CopyButton({ text, label, name, plain }: { text: string; label: string; name?: string; plain?: boolean }) {
-  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setState("done");
-    } catch {
-      setState("failed");
-    }
-    setTimeout(() => setState("idle"), 1800);
-  }
-  const style = plain ? "min-h-10 px-2 text-sm font-medium underline underline-offset-4 disabled:opacity-60" : "button disabled:opacity-60";
-  return (
-    <button className={style} onClick={copy} disabled={!text} aria-label={state === "idle" ? name : undefined}>
-      <span aria-live="polite">{state === "done" ? "Copied" : state === "failed" ? "Copying blocked" : label}</span>
-    </button>
+    </details>
   );
 }
 
 function JsonEditor(props: { id: string; label: string; value: string; onChange: (v: string) => void; problem?: string }) {
   const { id, label, value, onChange, problem } = props;
   return (
-    <>
-      <OverlayEditor
-        id={id}
-        label={label}
-        value={value}
-        onChange={onChange}
-        className="min-h-32 leading-relaxed"
-        placeholder="{ }"
-        describedBy={`${id}-problem`}
-        invalid={!!problem}
-      >
-        <JsonText text={value} />
-      </OverlayEditor>
+    <div className="min-w-0">
+      <div className="well">
+        <OverlayEditor
+          id={id}
+          label={label}
+          value={value}
+          onChange={onChange}
+          className="min-h-24 leading-relaxed"
+          placeholder="{ }"
+          describedBy={`${id}-problem`}
+          invalid={!!problem}
+        >
+          <JsonText text={value} />
+        </OverlayEditor>
+      </div>
       <Problem id={`${id}-problem`} text={problem && `${problem} The token stays unchanged until this is fixed.`} />
-    </>
+    </div>
   );
 }
 
 function Problem({ id, text }: { id?: string; text?: string }) {
   return (
     <div id={id} aria-live="polite">
-      {text && <p className="px-3 pb-3 text-sm font-medium text-alert">{text}</p>}
+      {text && <p className="mt-2 text-sm font-medium text-broken">{text}</p>}
     </div>
   );
 }
@@ -242,7 +265,7 @@ function AlgorithmSelect({ jwt }: { jwt: Jwt }) {
   const current = findAlgorithm(jwt.alg);
   const known = current || jwt.alg === "none";
   return (
-    <div className="border-b border-line p-3">
+    <div>
       <label htmlFor="alg" className="text-sm font-medium">
         Algorithm
       </label>
@@ -267,13 +290,13 @@ function KeyFields({ jwt }: { jwt: Jwt }) {
   const alg = findAlgorithm(jwt.alg);
   if (!alg) {
     return (
-      <p className="p-3 text-soft">
+      <p className="text-soft">
         {jwt.alg === "none" ? "With “none” there is no signature and no key." : "Choose an algorithm in the header."}
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-4 p-3">
+    <div className="flex flex-col gap-4">
       {alg.family === "hmac" ? <SecretField jwt={jwt} alg={alg} /> : <KeyPairFields jwt={jwt} alg={alg} />}
       <Problem text={jwt.signError} />
     </div>
@@ -301,7 +324,7 @@ function SecretField({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
           autoCapitalize="off"
         />
         {length > 0 && length < min && (
-          <p className="mt-1 text-sm text-alert">
+          <p className="mt-1 text-sm font-medium">
             Too short: {length} of at least {min} bytes
           </p>
         )}
@@ -309,7 +332,7 @@ function SecretField({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
       <label className="flex min-h-10 items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-5 accent-head"
+          className="size-5 accent-ink"
           checked={secret.base64url}
           onChange={(e) => change({ base64url: e.target.checked })}
         />

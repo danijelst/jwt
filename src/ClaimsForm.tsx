@@ -27,15 +27,15 @@ interface Props {
 
 /** Edits the claims in the payload text. The text stays the only source, the form only holds unfinished input. */
 export function ClaimsForm({ payload, onChange, now }: Props) {
-  const heading = useRef<HTMLHeadingElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const [added, setAdded] = useState<string>();
   const text = payload.trim() ? payload : "{}";
   const seconds = Math.floor(now);
 
   if (!tryParseObject(text)) {
     return (
-      <Frame heading={heading}>
-        <p className="mt-1 text-sm text-soft">Fix the JSON above to edit the claims here.</p>
+      <Frame frame={frame}>
+        <p className="text-soft">The payload is not valid JSON. Fix it under JSON to edit the claims here.</p>
       </Frame>
     );
   }
@@ -48,8 +48,8 @@ export function ClaimsForm({ payload, onChange, now }: Props) {
   );
 
   return (
-    <Frame heading={heading}>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <Frame frame={frame}>
+      <div className="flex flex-wrap gap-2">
         {preset("Issued now", "iat", seconds)}
         {preset("Expires in 1 hour", "exp", seconds + 3600)}
         {preset("Expired", "exp", seconds - 3600)}
@@ -67,7 +67,7 @@ export function ClaimsForm({ payload, onChange, now }: Props) {
               onRemove={() => {
                 onChange(removeField(text, name));
                 setAdded(undefined);
-                heading.current?.focus();
+                frame.current?.focus();
               }}
             />
           ))}
@@ -84,12 +84,9 @@ export function ClaimsForm({ payload, onChange, now }: Props) {
   );
 }
 
-function Frame({ heading, children }: { heading: Ref<HTMLHeadingElement>; children: ReactNode }) {
+function Frame({ frame, children }: { frame: Ref<HTMLDivElement>; children: ReactNode }) {
   return (
-    <div className="border-t border-line p-3">
-      <h3 ref={heading} tabIndex={-1} className="font-bold">
-        Claims
-      </h3>
+    <div ref={frame} tabIndex={-1} role="group" aria-label="Claims">
       {children}
     </div>
   );
@@ -160,26 +157,24 @@ function ClaimRow({ name, json, now, autoFocus, onChange, onRemove }: RowProps) 
   }
 
   return (
-    <li className="py-1.5">
-      <div className="flex items-center justify-between gap-3">
-        <label id={`${id}-label`} htmlFor={id} className="min-w-0 text-sm">
-          <span className="font-bold wrap-anywhere">{name}</span>
-          {meaning && <span className="ml-2 text-soft">{meaning}</span>}
-        </label>
-        {/* Not an aria-label: Rybbit records those, and claim names should not leave the browser. */}
-        <button
-          id={`${id}-remove`}
-          className="-mr-2 min-h-10 shrink-0 px-2 text-sm font-medium underline underline-offset-4"
-          aria-labelledby={`${id}-remove ${id}-label`}
-          onClick={onRemove}
-        >
-          Remove
-        </button>
-      </div>
-      {input}
-      <div id={`${id}-note`} className="text-sm">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 sm:grid-cols-[10rem_minmax(0,1fr)_auto]">
+      <label id={`${id}-label`} htmlFor={id} className="text-sm leading-snug">
+        <span className="font-bold wrap-anywhere">{name}</span>
+        {meaning && <span className="text-soft max-sm:ml-2 sm:block">{meaning}</span>}
+      </label>
+      <div className="max-sm:col-span-2 max-sm:row-start-2">{input}</div>
+      {/* Not an aria-label: Rybbit records those, and claim names should not leave the browser. */}
+      <button
+        id={`${id}-remove`}
+        className="plain max-sm:col-start-2 max-sm:row-start-1"
+        aria-labelledby={`${id}-remove ${id}-label`}
+        onClick={onRemove}
+      >
+        Remove
+      </button>
+      <div id={`${id}-note`} className="text-sm max-sm:col-span-2 sm:col-start-2">
         {problem ? (
-          <p className="mt-1 font-medium text-alert">
+          <p className="mt-1 font-medium text-broken">
             {problem}
             {invalidTime && <span className="block wrap-anywhere">Current value: {json}</span>}
           </p>
@@ -253,12 +248,12 @@ function AddClaim({ taken, onAdd }: { taken: Map<string, string>; onAdd: (name: 
             ))}
           </select>
         </div>
-        <button className="button min-h-[2.625rem] disabled:opacity-60" disabled={!name || exists}>
+        <button className="button min-h-[2.625rem]" disabled={!name || exists}>
           Add claim
         </button>
       </div>
       <div id={`${id}-problem`} aria-live="polite">
-        {exists && <p className="mt-1 text-sm font-medium text-alert">“{name}” is already in the payload.</p>}
+        {exists && <p className="mt-1 text-sm font-medium text-broken">“{name}” is already in the payload.</p>}
       </div>
     </form>
   );

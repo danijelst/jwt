@@ -1,9 +1,9 @@
 import { useId, useState } from "react";
-import { CopyButton } from "./App.tsx";
 import { findAlgorithm } from "./jwt/algorithms.ts";
 import { addKeys, formatJwkSet, hasDuplicateKid, readPublicKeys, withKid, type JwkSetEntry } from "./jwt/jwkSet.ts";
 import { setField, tryParseObject } from "./jwt/json.ts";
 import { headerOf } from "./jwt/token.ts";
+import { CopyButton } from "./ui.tsx";
 import type { Jwt } from "./useJwt.ts";
 
 /** Collects public keys from the signature panel into a JWK Set to publish. */
@@ -40,8 +40,8 @@ export function JwkSetBuilder({ jwt }: { jwt: Jwt }) {
   }
 
   return (
-    <section aria-labelledby="jwk-set-title" className="mt-6 overflow-hidden rounded-md bg-sheet">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
+    <section aria-labelledby="jwk-set-title" className="mt-12 border-t border-line pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="jwk-set-title" className="text-lg font-bold">
           Create a JWK Set
         </h2>
@@ -54,18 +54,18 @@ export function JwkSetBuilder({ jwt }: { jwt: Jwt }) {
           </div>
         )}
       </div>
-      <div className="grid items-start gap-6 p-3 lg:grid-cols-2">
+      <div className="grid items-start gap-6 pt-2 lg:grid-cols-2">
         <div className="min-w-0">
           <p className="max-w-[70ch] text-sm text-soft">
             {usesKeyPair
               ? "Servers use a JWK Set to publish the public keys that verify their tokens. Generate or paste a key under Signature, then add it here. Private keys are left out."
               : "A JWK Set publishes public keys. Choose an RS, PS, ES or EdDSA algorithm in the header to add one. HMAC secrets must never be published."}
           </p>
-          <button className="button mt-3 disabled:opacity-60" onClick={add} disabled={!usesKeyPair || !source}>
+          <button className="button mt-3" onClick={add} disabled={!usesKeyPair || !source}>
             Add key from Signature
           </button>
           <div role="status" className="text-sm">
-            {status && <p className={`mt-1 ${status.failed ? "font-medium text-alert" : "text-soft"}`}>{status.text}</p>}
+            {status && <p className={`mt-1 ${status.failed ? "font-medium text-broken" : "text-soft"}`}>{status.text}</p>}
           </div>
           {jwkSet.length > 0 && (
             <ul className="mt-3 border-t border-line">
@@ -93,7 +93,7 @@ export function JwkSetBuilder({ jwt }: { jwt: Jwt }) {
             tabIndex={0}
             role="region"
             aria-label="JWK Set"
-            className="min-w-0 font-mono text-sm leading-relaxed whitespace-pre-wrap break-all [font-stretch:75%] [font-variant-ligatures:none]"
+            className="well min-w-0 p-3 font-mono text-sm leading-relaxed whitespace-pre-wrap break-all [font-stretch:75%] [font-variant-ligatures:none]"
           >
             {json}
           </pre>
@@ -113,7 +113,6 @@ function KeyRow(props: {
 }) {
   const id = useId();
   const { jwk } = props.entry;
-  const plain = "min-h-10 text-sm font-medium underline underline-offset-4 disabled:opacity-60";
   return (
     <li className="border-b border-line py-3">
       <label htmlFor={id} className="text-sm font-medium">
@@ -130,18 +129,18 @@ function KeyRow(props: {
         spellCheck={false}
       />
       <div id={`${id}-note`} aria-live="polite" className="text-sm">
-        {props.duplicate && <p className="mt-1 font-medium text-alert">Another key has the same kid. Servers may pick the wrong one.</p>}
+        {props.duplicate && <p className="mt-1 font-medium text-broken">Another key has the same kid. Servers may pick the wrong one.</p>}
         {jwk.kid === undefined && <p className="mt-1 text-soft">Without a kid, servers have to guess which key fits.</p>}
       </div>
       <div className="flex flex-wrap items-center gap-x-4">
         {props.inHeader ? (
           <span className="flex min-h-10 items-center text-sm text-soft">Same kid as in the header</span>
         ) : (
-          <button className={plain} onClick={props.onUseInHeader} disabled={!props.onUseInHeader || jwk.kid === undefined}>
+          <button className="plain" onClick={props.onUseInHeader} disabled={!props.onUseInHeader || jwk.kid === undefined}>
             Use kid in header
           </button>
         )}
-        <button className={plain} onClick={props.onRemove}>
+        <button className="plain" onClick={props.onRemove}>
           Remove
         </button>
       </div>

@@ -54,13 +54,13 @@ export function JwksLoader({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
           autoCapitalize="off"
           spellCheck={false}
         />
-        <button className="button disabled:opacity-60" onClick={load} disabled={loading || !url.trim()}>
+        <button className="button" onClick={load} disabled={loading || !url.trim()}>
           {loading ? "Loading…" : "Load keys"}
         </button>
       </div>
       <div id="jwks-status" aria-live="polite" className="text-sm wrap-anywhere">
-        {error && <p className="mt-1 font-medium text-alert">{error}</p>}
-        {choice && <p className={`mt-1 ${choice.ok ? "text-soft" : "font-medium text-alert"}`}>{choice.text}</p>}
+        {error && <p className="mt-1 font-medium text-broken">{error}</p>}
+        {choice && <p className={`mt-1 ${choice.ok ? "text-soft" : "font-medium text-broken"}`}>{choice.text}</p>}
       </div>
     </div>
   );
