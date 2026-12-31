@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { ClaimsForm } from "./ClaimsForm.tsx";
 import { ALGORITHMS, findAlgorithm, type Algorithm } from "./jwt/algorithms.ts";
-import { checkValidity, describeClaims, type Validity } from "./jwt/claims.ts";
+import { checkValidity, type Validity } from "./jwt/claims.ts";
 import { tryParseObject } from "./jwt/json.ts";
 import { secretBytes, type HmacSecret } from "./jwt/keys.ts";
 import type { Verdict } from "./jwt/token.ts";
@@ -59,7 +60,7 @@ export function App() {
 
           <Panel title="Payload" color="bg-body" copy={jwt.payload}>
             <JsonEditor id="payload" label="Payload as JSON" value={jwt.payload} onChange={jwt.setPayload} problem={jwt.payloadProblem} />
-            <Claims jwt={jwt} now={now} />
+            <ClaimsForm payload={jwt.payload} onChange={jwt.setPayload} now={now} />
           </Panel>
 
           <Panel title="Signature" color={signatureColor}>
@@ -203,42 +204,6 @@ function AlgorithmSelect({ jwt }: { jwt: Jwt }) {
         ))}
         <option value="none">none (no signature)</option>
       </select>
-    </div>
-  );
-}
-
-function Claims({ jwt, now }: { jwt: Jwt; now: number }) {
-  const payload = tryParseObject(jwt.payload);
-  const claims = payload ? describeClaims(payload, now) : [];
-  const seconds = Math.floor(now);
-  return (
-    <div className="border-t border-line p-3">
-      <h3 className="font-bold">Claims</h3>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button className="button" onClick={() => jwt.setClaim("iat", seconds)}>
-          Issued now
-        </button>
-        <button className="button" onClick={() => jwt.setClaim("exp", seconds + 3600)}>
-          Expires in 1 hour
-        </button>
-        <button className="button" onClick={() => jwt.setClaim("exp", seconds - 3600)}>
-          Expired
-        </button>
-      </div>
-      {claims.length > 0 && (
-        <dl className="mt-3 divide-y divide-line">
-          {claims.map((claim) => (
-            <div key={claim.name} className="grid grid-cols-[minmax(4rem,1fr)_3fr] gap-x-3 py-2 text-sm">
-              <dt className="font-bold wrap-anywhere">{claim.name}</dt>
-              <dd className="min-w-0">
-                {claim.meaning && <span className="block text-soft">{claim.meaning}</span>}
-                <span className="wrap-anywhere">{claim.value}</span>
-                {claim.problem && <span className="block font-medium text-alert">{claim.problem}</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
     </div>
   );
 }

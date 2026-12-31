@@ -4,6 +4,7 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 
 - **Decode:** Paste a token, and its header and payload appear as JSON. “Bearer” and line breaks are removed.
 - **Create:** Change the header, payload or key, and the token is signed again right away.
+- **Claims form:** Edit, add and remove claims with fitting fields and a date picker. The form and the JSON stay in sync.
 - **Verify:** The signature wears the color of its result. The lifetime (`exp`, `nbf`) is shown separately.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
 - **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. Key pairs and secrets can be generated.
@@ -28,6 +29,7 @@ Every push to `main` is tested, built and published to GitHub Pages. Pull reques
 | `src/jwt/` | JWT logic without UI, cryptography through WebCrypto |
 | `src/useJwt.ts` | Keeps token, editors and keys in sync |
 | `src/App.tsx` | User interface |
+| `src/ClaimsForm.tsx` | Form for the claims |
 
 ## Privacy
 

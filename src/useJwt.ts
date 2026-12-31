@@ -127,10 +127,6 @@ export function useJwt() {
       const payload = doc.payload.trim() ? doc.payload : "{}";
       void rebuild({ ...doc, header: setField(header, "alg", name), payload }, keys);
     },
-    setClaim(name: string, value: number) {
-      const payload = doc.payload.trim() ? doc.payload : "{}";
-      if (tryParseObject(payload)) void rebuild({ ...doc, payload: setField(payload, name, value) }, keys);
-    },
     /** For keys used to sign: the token is rebuilt. */
     setSigningKeys: (change: Partial<Keys>) => update(doc, { ...keys, ...change }),
     /** A verification key does not change the token. */
