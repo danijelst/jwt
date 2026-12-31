@@ -21,11 +21,6 @@ export interface Decoded {
   error?: string;
 }
 
-/** Removes what often gets copied along: “Bearer”, line breaks, spaces. */
-export function cleanToken(input: string): string {
-  return input.replace(/^\s*(authorization:\s*)?bearer\s+/i, "").replace(/\s+/g, "");
-}
-
 export function decodeToken(token: string): Decoded {
   const parts = token.split(".");
   const decoded: Decoded = { header: decodePart(parts[0] ?? ""), payload: decodePart(parts[1] ?? "") };

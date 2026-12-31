@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { findAlgorithm } from "./jwt/algorithms.ts";
+import { cleanToken } from "./jwt/clean.ts";
 import { parseObject, prettyJson, setField, tryParseObject } from "./jwt/json.ts";
 import { generateKeyPair, generateSecret } from "./jwt/keys.ts";
 import type { JwkSetEntry } from "./jwt/jwkSet.ts";

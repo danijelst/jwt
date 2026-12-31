@@ -2,10 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import * as jose from "jose";
 import { ALGORITHMS } from "./algorithms.ts";
+import { cleanToken } from "./clean.ts";
 import { checkValidity, timeProblem } from "./claims.ts";
 import { minifyJson, prettyJson, setField } from "./json.ts";
 import { generateKeyPair, generateSecret, secretBytes } from "./keys.ts";
-import { cleanToken, decodeToken, signToken, verifyToken, type Keys } from "./token.ts";
+import { decodeToken, signToken, verifyToken, type Keys } from "./token.ts";
 
 const noKeys: Keys = { secret: { text: "", base64url: false }, privateKey: "", publicKey: "" };
 const withSecret = (text: string, base64url = false): Keys => ({ ...noKeys, secret: { text, base64url } });
