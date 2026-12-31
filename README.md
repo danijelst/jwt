@@ -2,7 +2,7 @@
 
 Read, edit, sign and verify JSON Web Tokens right in your browser: https://danijelst.github.io/jwt/
 
-- **Decode:** Paste a token, and its header and payload appear as JSON. “Bearer” and line breaks are removed.
+- **Decode:** Paste a token, and its header and payload appear as JSON. It is also found inside an Authorization header, a curl command, a JSON response or a URL, with quotes and line breaks removed.
 - **Create:** Change the header, payload or key, and the token is signed again right away.
 - **Claims form:** Edit, add and remove claims with fitting fields and a date picker. The form and the JSON stay in sync.
 - **Verify:** The signature wears the color of its result. The lifetime (`exp`, `nbf`) is shown separately.

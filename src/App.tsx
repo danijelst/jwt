@@ -51,7 +51,7 @@ export function App() {
             value={jwt.token}
             onChange={jwt.setToken}
             className="token min-h-32"
-            placeholder="Paste a token here"
+            placeholder="Paste a token, or text that contains one"
             describedBy="result"
           >
             <TokenText token={jwt.token} signatureColor={signatureColor} />
