@@ -5,10 +5,10 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 - **Decode:** Paste a token, and its header and payload appear as JSON. “Bearer” and line breaks are removed.
 - **Create:** Change the header, payload or key, and the token is signed again right away.
 - **Verify:** The signature wears the color of its result. The lifetime (`exp`, `nbf`) is shown separately.
+- **Code examples:** Code that verifies the current token on a server, for Node.js (jose), Python (PyJWT) and Java (JJWT).
 - **Security notes:** Warns about `alg: none`, short secrets, a missing or distant expiry, keys supplied in the header, and confidential claims.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
 - **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. Key pairs and secrets can be generated.
-- **Code examples:** Code that verifies the current token on a server, for Node.js (jose), Python (PyJWT) and Java (JJWT).
 
 ## Development
 
@@ -29,7 +29,7 @@ Every push to `main` is tested, built and published to GitHub Pages. Pull reques
 | --- | --- |
 | `src/jwt/` | JWT logic without UI, cryptography through WebCrypto |
 | `src/useJwt.ts` | Keeps token, editors and keys in sync |
-| `src/App.tsx`, `src/CodeExamples.tsx` | User interface |
+| `src/App.tsx` | User interface |
 
 ## Privacy
 
