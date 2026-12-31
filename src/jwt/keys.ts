@@ -33,19 +33,43 @@ export async function importKey(text: string, alg: Algorithm, usage: Usage, kid?
   });
 }
 
+export type Jwk = JsonWebKey & { kid?: string };
+
+const KEY_TYPES = { hmac: "oct", rsa: "RSA", ec: "EC", eddsa: "OKP" } as const;
+
+/** Picks the key by kid. Without a kid, the choice must be unambiguous. */
+export function selectJwk(keys: Jwk[], alg: Algorithm, kid: unknown): Jwk {
+  if (kid !== undefined) {
+    const matches = keys.filter((k) => k.kid === kid);
+    // Keys of different types may share a kid (RFC 7517, 4.5).
+    const match = matches.find((k) => k.kty === KEY_TYPES[alg.family]) ?? matches[0];
+    if (!match) throw new Error("The JWK Set has no key with the kid from the header.");
+    return match;
+  }
+  if (keys.length === 1) return keys[0]!;
+  const crv = "namedCurve" in alg.key ? alg.key.namedCurve : undefined;
+  const fitting = keys.filter(
+    (k) => k.kty === KEY_TYPES[alg.family] && k.use !== "enc" && (!k.alg || k.alg === alg.name) && (!crv || k.crv === crv),
+  );
+  if (fitting.length === 1) return fitting[0]!;
+  throw new Error(
+    fitting.length === 0
+      ? `The JWK Set has no key for ${alg.name}.`
+      : `The header has no kid, and ${fitting.length} keys in the JWK Set fit ${alg.name}.`,
+  );
+}
+
 async function importJwk(source: string, alg: Algorithm, usage: Usage, kid: unknown): Promise<CryptoKey> {
-  let jwk: JsonWebKey & { keys?: (JsonWebKey & { kid?: string })[] };
+  let jwk: Jwk & { keys?: Jwk[] };
   try {
     jwk = JSON.parse(source);
   } catch {
     throw new Error("The JWK is not valid JSON.");
   }
   if (Array.isArray(jwk.keys)) {
-    const match = kid === undefined && jwk.keys.length === 1 ? jwk.keys[0] : jwk.keys.find((k) => k.kid === kid);
-    if (!match) throw new Error("The JWK Set has no key with the kid from the header.");
-    jwk = match;
+    jwk = selectJwk(jwk.keys, alg, kid);
   }
-  const kty = { hmac: "oct", rsa: "RSA", ec: "EC", eddsa: "OKP" }[alg.family];
+  const kty = KEY_TYPES[alg.family];
   if (jwk.kty !== kty) throw new Error(`${alg.name} needs a JWK with kty “${kty}”.`);
   if (usage === "sign" && !jwk.d) throw new Error("This JWK is a public key. Signing needs the private key.");
 

@@ -130,7 +130,7 @@ export function useJwt() {
     /** For keys used to sign: the token is rebuilt. */
     setSigningKeys: (change: Partial<Keys>) => update(doc, { ...keys, ...change }),
     /** A verification key does not change the token. */
-    setPublicKey: (publicKey: string) => setKeys({ ...keys, publicKey }),
+    setPublicKey: (publicKey: string) => setKeys((current) => ({ ...current, publicKey })),
     async generateKeys() {
       const algorithm = findAlgorithm(alg);
       if (!algorithm) return;
