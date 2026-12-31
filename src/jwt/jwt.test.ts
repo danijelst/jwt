@@ -95,6 +95,21 @@ test("a public key is never used as HMAC secret", async () => {
   expect((await verifyToken(forged, { ...noKeys, publicKey })).state).toBe("missing-key");
 });
 
+test("extensions that aren't understood are never valid", async () => {
+  for (const extra of [{ crit: ["x"], x: 1 }, { b64: false, crit: ["b64"] }, { b64: false }]) {
+    const token = await signToken(header("HS256", extra), "{}", withSecret("k"));
+    expect((await verifyToken(token, withSecret("k"))).state).toBe("error");
+  }
+});
+
+test("deeply nested JSON is refused instead of indented", () => {
+  const nested = (depth: number) => `{"a":${"[".repeat(depth)}${"]".repeat(depth)}}`;
+  const decode = (payload: string) => decodeToken(`${btoa(header("HS256"))}.${btoa(payload)}.`.replaceAll("=", ""));
+  expect(decode(nested(99)).error).toBeUndefined();
+  expect(decode(nested(100)).error).toContain("nested");
+  expect(decode(`{"a":"${"[".repeat(500)}"}`).error).toBeUndefined();
+});
+
 describe("decoding", () => {
   test("names the error", () => {
     expect(decodeToken("abc").error).toContain("three parts");

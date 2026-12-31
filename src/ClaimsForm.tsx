@@ -163,7 +163,6 @@ function ClaimRow({ name, json, now, autoFocus, onChange, onRemove }: RowProps) 
         {meaning && <span className="text-soft max-sm:ml-2 sm:block">{meaning}</span>}
       </label>
       <div className="max-sm:col-span-2 max-sm:row-start-2">{input}</div>
-      {/* Not an aria-label: Rybbit records those, and claim names should not leave the browser. */}
       <button
         id={`${id}-remove`}
         className="plain max-sm:col-start-2 max-sm:row-start-1"
