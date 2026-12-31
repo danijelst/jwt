@@ -10,7 +10,7 @@ export interface Keys {
 }
 
 export interface Part {
-  /** Dekodierter JSON-Text, unverändert wie im Token. */
+  /** Decoded JSON text, exactly as in the token. */
   text: string;
   error?: string;
 }
@@ -21,7 +21,7 @@ export interface Decoded {
   error?: string;
 }
 
-/** Entfernt, was beim Kopieren oft mitkommt: „Bearer“, Umbrüche, Leerzeichen. */
+/** Removes what often gets copied along: “Bearer”, line breaks, spaces. */
 export function cleanToken(input: string): string {
   return input.replace(/^\s*(authorization:\s*)?bearer\s+/i, "").replace(/\s+/g, "");
 }
@@ -31,9 +31,9 @@ export function decodeToken(token: string): Decoded {
   const decoded: Decoded = { header: decodePart(parts[0] ?? ""), payload: decodePart(parts[1] ?? "") };
   if (parts.length === 5) {
     decoded.payload = { text: "" };
-    decoded.error = "Fünf Teile: Das ist ein verschlüsseltes Token (JWE). Lesbar ist hier nur der Header.";
+    decoded.error = "Five parts: this is an encrypted token (JWE). Only the header is readable here.";
   } else if (parts.length !== 3) {
-    decoded.error = `Ein JWT hat drei Teile, getrennt durch Punkte. Hier ${parts.length === 1 ? "ist es einer" : `sind es ${parts.length}`}.`;
+    decoded.error = `A JWT has three parts, separated by dots. This one has ${parts.length}.`;
   } else if (decoded.header.error) decoded.error = `Header: ${decoded.header.error}`;
   else if (decoded.payload.error) decoded.error = `Payload: ${decoded.payload.error}`;
   return decoded;
@@ -60,7 +60,7 @@ export function hasSigningKey(alg: Algorithm, keys: Keys): boolean {
   return alg.family === "hmac" ? keys.secret.text !== "" : keys.privateKey.trim() !== "";
 }
 
-/** Signiert Header und Payload mit dem Algorithmus aus dem Header. */
+/** Signs header and payload with the algorithm from the header. */
 export async function signToken(header: string, payload: string, keys: Keys): Promise<string> {
   const input = encodeUnsigned(header, payload);
   const { alg: name, kid } = parseObject(header);
@@ -94,7 +94,7 @@ export async function verifyToken(token: string, keys: Keys): Promise<Verdict> {
   if (symmetric ? !keys.secret.text : !keys.publicKey.trim()) {
     return {
       state: "missing-key",
-      message: symmetric ? "Gib das Secret ein, um die Signatur zu prüfen." : "Gib den öffentlichen Schlüssel ein, um die Signatur zu prüfen.",
+      message: symmetric ? "Enter the secret to verify the signature." : "Enter the public key to verify the signature.",
     };
   }
   try {
@@ -110,8 +110,8 @@ export async function verifyToken(token: string, keys: Keys): Promise<Verdict> {
 
 function unsupported(name: unknown): string {
   return name === undefined
-    ? "Im Header fehlt „alg“, der Algorithmus."
-    : `Der Algorithmus „${String(name)}“ wird nicht unterstützt.`;
+    ? "The header is missing “alg”, the algorithm."
+    : `The algorithm “${String(name)}” is not supported.`;
 }
 
 export function headerOf(text: string): JsonObject {

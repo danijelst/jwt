@@ -4,8 +4,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import "./styles.css";
 
-// Rybbit kann kopierten Text mitschreiben. Hier wären das Tokens und Schlüssel,
-// deshalb erreicht das Ereignis das Skript nicht. Das Kopieren selbst läuft normal.
+// Rybbit can record copied text. Here that would be tokens and keys, so the
+// event never reaches the script. Copying itself works as usual.
 for (const type of ["copy", "cut"]) {
   window.addEventListener(type, (event) => event.stopPropagation(), { capture: true });
 }

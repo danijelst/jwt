@@ -19,9 +19,9 @@ function example(): { doc: Doc; keys: Keys } {
     doc: {
       token: "",
       header: prettyJson('{"alg":"HS256","typ":"JWT"}'),
-      payload: prettyJson(JSON.stringify({ sub: "1234567890", name: "Erika Mustermann", role: "admin", iat: now, exp: now + 3600 })),
+      payload: prettyJson(JSON.stringify({ sub: "1234567890", name: "Jane Doe", role: "admin", iat: now, exp: now + 3600 })),
     },
-    keys: { ...NO_KEYS, secret: { text: "beispiel-secret-nur-zum-ausprobieren", base64url: false } },
+    keys: { ...NO_KEYS, secret: { text: "example-secret-just-for-trying-it-out", base64url: false } },
   };
 }
 
@@ -35,16 +35,16 @@ function problemOf(text: string): string | undefined {
 }
 
 /**
- * Token und Editoren bearbeiten dasselbe Dokument von zwei Seiten:
- * Eine Änderung am Token füllt die Editoren, eine Änderung an Editoren
- * oder Signaturschlüssel baut das Token neu.
+ * Token and editors work on the same document from two sides:
+ * A change to the token fills the editors, a change to the editors
+ * or the signing key rebuilds the token.
  */
 export function useJwt() {
   const [doc, setDoc] = useState<Doc>(EMPTY);
   const [keys, setKeys] = useState<Keys>(NO_KEYS);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [signError, setSignError] = useState<string>();
-  // Signieren ist asynchron. Nur das Ergebnis der jüngsten Eingabe zählt.
+  // Signing is asynchronous. Only the result of the latest input counts.
   const revision = useRef(0);
 
   async function rebuild(next: Doc, nextKeys: Keys) {
@@ -56,7 +56,7 @@ export function useJwt() {
     }
     const alg = findAlgorithm(headerOf(next.header).alg);
     const oldSignature = next.token.split(".")[2] ?? "";
-    // Ohne passenden Schlüssel bleibt die alte Signatur stehen, die dann nicht mehr passt.
+    // Without a matching key the old signature stays, and no longer fits.
     const unsigned = { ...next, token: `${encodeUnsigned(next.header, next.payload)}.${oldSignature}` };
     if (alg && !hasSigningKey(alg, nextKeys)) {
       setDoc(unsigned);
@@ -131,9 +131,9 @@ export function useJwt() {
       const payload = doc.payload.trim() ? doc.payload : "{}";
       if (tryParseObject(payload)) void rebuild({ ...doc, payload: setField(payload, name, value) }, keys);
     },
-    /** Für Schlüssel, mit denen signiert wird: das Token wird neu gebaut. */
+    /** For keys used to sign: the token is rebuilt. */
     setSigningKeys: (change: Partial<Keys>) => update(doc, { ...keys, ...change }),
-    /** Ein Prüfschlüssel ändert das Token nicht. */
+    /** A verification key does not change the token. */
     setPublicKey: (publicKey: string) => setKeys({ ...keys, publicKey }),
     async generateKeys() {
       const algorithm = findAlgorithm(alg);

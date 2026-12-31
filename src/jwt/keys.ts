@@ -19,15 +19,15 @@ export async function importSecret(secret: HmacSecret, alg: Algorithm, usage: Us
   return crypto.subtle.importKey("raw", secretBytes(secret), alg.key, false, [usage]);
 }
 
-/** Liest einen Schlüssel als PEM, JWK oder JWK Set. */
+/** Reads a key as PEM, JWK or JWK Set. */
 export async function importKey(text: string, alg: Algorithm, usage: Usage, kid?: unknown): Promise<CryptoKey> {
   const source = text.trim();
   const run = source.startsWith("{") ? importJwk(source, alg, usage, kid) : importPem(source, alg, usage);
   return run.catch((error: unknown) => {
-    // WebCrypto meldet Formatfehler als DOMException, meist ohne brauchbaren Text.
+    // WebCrypto reports format errors as DOMException, mostly without a useful message.
     if (error instanceof DOMException) {
-      if (error.name === "NotSupportedError") throw new Error(`Dieser Browser unterstützt ${alg.name} nicht.`);
-      throw new Error(`Der Schlüssel passt nicht zu ${alg.name} oder ist beschädigt.`);
+      if (error.name === "NotSupportedError") throw new Error(`This browser does not support ${alg.name}.`);
+      throw new Error(`The key does not fit ${alg.name} or is damaged.`);
     }
     throw error;
   });
@@ -38,16 +38,16 @@ async function importJwk(source: string, alg: Algorithm, usage: Usage, kid: unkn
   try {
     jwk = JSON.parse(source);
   } catch {
-    throw new Error("Der JWK ist kein gültiges JSON.");
+    throw new Error("The JWK is not valid JSON.");
   }
   if (Array.isArray(jwk.keys)) {
     const match = kid === undefined && jwk.keys.length === 1 ? jwk.keys[0] : jwk.keys.find((k) => k.kid === kid);
-    if (!match) throw new Error("Das JWK Set enthält keinen Schlüssel mit der kid aus dem Header.");
+    if (!match) throw new Error("The JWK Set has no key with the kid from the header.");
     jwk = match;
   }
   const kty = { hmac: "oct", rsa: "RSA", ec: "EC", eddsa: "OKP" }[alg.family];
-  if (jwk.kty !== kty) throw new Error(`${alg.name} braucht einen JWK mit kty „${kty}“.`);
-  if (usage === "sign" && !jwk.d) throw new Error("Dieser JWK ist ein öffentlicher Schlüssel. Zum Signieren wird der private gebraucht.");
+  if (jwk.kty !== kty) throw new Error(`${alg.name} needs a JWK with kty “${kty}”.`);
+  if (usage === "sign" && !jwk.d) throw new Error("This JWK is a public key. Signing needs the private key.");
 
   const { n, e, crv, x, y } = jwk;
   const key: JsonWebKey =
@@ -59,36 +59,36 @@ async function importJwk(source: string, alg: Algorithm, usage: Usage, kid: unkn
 
 async function importPem(source: string, alg: Algorithm, usage: Usage): Promise<CryptoKey> {
   const match = source.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]+?)-----END \1-----/);
-  if (!match) throw new Error("Erwartet wird ein Schlüssel im PEM- oder JWK-Format.");
+  if (!match) throw new Error("Expected a key in PEM or JWK format.");
   const label = match[1]!;
   if (label === "ENCRYPTED PRIVATE KEY" || match[2]!.includes("ENCRYPTED")) {
-    throw new Error("Der Schlüssel ist mit einem Passwort geschützt. Entschlüssle ihn zuerst mit: openssl pkey -in key.pem");
+    throw new Error("The key is protected with a password. Decrypt it first with: openssl pkey -in key.pem");
   }
   let der: Bytes;
   try {
     der = base64ToBytes(match[2]!.replace(/\s/g, ""));
   } catch {
-    throw new Error("Der PEM-Inhalt ist kein gültiges Base64.");
+    throw new Error("The PEM content is not valid Base64.");
   }
 
   if (label === "CERTIFICATE") {
-    throw new Error("Das ist ein Zertifikat. Hol den Schlüssel heraus mit: openssl x509 -in cert.pem -pubkey -noout");
+    throw new Error("This is a certificate. Extract the key with: openssl x509 -in cert.pem -pubkey -noout");
   }
   if (label === "EC PRIVATE KEY") {
-    throw new Error("Das ist das ältere SEC1-Format. Wandle es um mit: openssl pkcs8 -topk8 -nocrypt -in key.pem");
+    throw new Error("This is the older SEC1 format. Convert it with: openssl pkcs8 -topk8 -nocrypt -in key.pem");
   }
   const isPrivate = label.endsWith("PRIVATE KEY");
   const isPublic = label.endsWith("PUBLIC KEY");
-  if (usage === "sign" && isPublic) throw new Error("Das ist ein öffentlicher Schlüssel. Zum Signieren wird der private gebraucht.");
-  if (usage === "verify" && isPrivate) throw new Error("Das ist ein privater Schlüssel. Hier gehört der öffentliche hin.");
-  if (!isPrivate && !isPublic) throw new Error(`Der PEM-Typ „${label}“ wird nicht unterstützt.`);
+  if (usage === "sign" && isPublic) throw new Error("This is a public key. Signing needs the private key.");
+  if (usage === "verify" && isPrivate) throw new Error("This is a private key. The public key belongs here.");
+  if (!isPrivate && !isPublic) throw new Error(`The PEM type “${label}” is not supported.`);
 
   if (label === "RSA PRIVATE KEY") der = wrapPkcs1(der, true);
   if (label === "RSA PUBLIC KEY") der = wrapPkcs1(der, false);
   return crypto.subtle.importKey(isPrivate ? "pkcs8" : "spki", der, alg.key, false, [usage]);
 }
 
-/** Verpackt einen PKCS#1-Schlüssel in PKCS#8 bzw. SPKI, denn nur das liest WebCrypto. */
+/** Wraps a PKCS#1 key in PKCS#8 or SPKI, the only formats WebCrypto reads. */
 function wrapPkcs1(der: Bytes, isPrivate: boolean): Bytes {
   const version = [0x02, 0x01, 0x00];
   // SEQUENCE { OID rsaEncryption, NULL }
@@ -115,7 +115,7 @@ export async function generateKeyPair(alg: Algorithm): Promise<{ privateKey: str
   try {
     pair = (await crypto.subtle.generateKey(params, true, ["sign", "verify"])) as CryptoKeyPair;
   } catch {
-    throw new Error(`Dieser Browser unterstützt ${alg.name} nicht.`);
+    throw new Error(`This browser does not support ${alg.name}.`);
   }
   return {
     privateKey: toPem("PRIVATE KEY", await crypto.subtle.exportKey("pkcs8", pair.privateKey)),

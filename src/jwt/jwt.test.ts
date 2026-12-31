@@ -11,17 +11,17 @@ const noKeys: Keys = { secret: { text: "", base64url: false }, privateKey: "", p
 const withSecret = (text: string, base64url = false): Keys => ({ ...noKeys, secret: { text, base64url } });
 const header = (alg: string, extra = {}) => JSON.stringify({ alg, typ: "JWT", ...extra });
 
-// Beispiel aus RFC 7515, Anhang A.1
+// Example from RFC 7515, appendix A.1
 const RFC_TOKEN =
   "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const RFC_SECRET = "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow";
 
-test("prüft das Beispiel aus RFC 7515", async () => {
+test("verifies the example from RFC 7515", async () => {
   expect(await verifyToken(RFC_TOKEN, withSecret(RFC_SECRET, true))).toEqual({ state: "valid" });
   expect(await verifyToken(RFC_TOKEN, withSecret(RFC_SECRET))).toEqual({ state: "invalid" });
 });
 
-describe("Zusammenspiel mit jose", () => {
+describe("interop with jose", () => {
   for (const alg of ALGORITHMS) {
     test(alg.name, async () => {
       const keys: Keys =
@@ -45,7 +45,7 @@ describe("Zusammenspiel mit jose", () => {
   }
 });
 
-describe("Schlüsselformate", () => {
+describe("key formats", () => {
   test("PKCS#1", async () => {
     const { privateKey, publicKey } = generateKeyPairSync("rsa", {
       modulusLength: 2048,
@@ -56,7 +56,7 @@ describe("Schlüsselformate", () => {
     expect(await verifyToken(await signToken(header("RS256"), "{}", keys), keys)).toEqual({ state: "valid" });
   });
 
-  test("JWK und JWK Set mit kid", async () => {
+  test("JWK and JWK Set with kid", async () => {
     const { privateKey, publicKey } = await jose.generateKeyPair("ES256", { extractable: true });
     const other = await jose.exportJWK((await jose.generateKeyPair("ES256", { extractable: true })).publicKey);
     const jwk = { ...(await jose.exportJWK(publicKey)), use: "sig", alg: "ES256", kid: "b" };
@@ -72,47 +72,47 @@ describe("Schlüsselformate", () => {
     expect((await verifyToken(unknown, keys)).state).toBe("error");
   });
 
-  test("vertauschte Schlüssel werden erklärt", async () => {
+  test("swapped keys are explained", async () => {
     const pair = await generateKeyPair(ALGORITHMS.find((a) => a.name === "ES256")!);
     const swapped = { ...noKeys, privateKey: pair.publicKey, publicKey: pair.privateKey };
-    expect(signToken(header("ES256"), "{}", swapped)).rejects.toThrow("öffentlicher Schlüssel");
+    expect(signToken(header("ES256"), "{}", swapped)).rejects.toThrow("public key");
     const token = await signToken(header("ES256"), "{}", { ...noKeys, ...pair });
     expect(await verifyToken(token, swapped)).toMatchObject({ state: "error" });
-    expect(signToken(header("RS256"), "{}", { ...noKeys, ...pair })).rejects.toThrow("passt nicht zu RS256");
+    expect(signToken(header("RS256"), "{}", { ...noKeys, ...pair })).rejects.toThrow("does not fit RS256");
   });
 });
 
-test("alg none gilt nie als gültig", async () => {
+test("alg none is never valid", async () => {
   const token = await signToken(header("none"), "{}", noKeys);
   expect(token.endsWith(".")).toBe(true);
   expect(await verifyToken(token, withSecret("x"))).toEqual({ state: "unsigned" });
 });
 
-test("ein öffentlicher Schlüssel dient nie als HMAC-Secret", async () => {
+test("a public key is never used as HMAC secret", async () => {
   const { publicKey } = await generateKeyPair(ALGORITHMS.find((a) => a.name === "RS256")!);
   const forged = await signToken(header("HS256"), "{}", withSecret(publicKey));
   expect((await verifyToken(forged, { ...noKeys, publicKey })).state).toBe("missing-key");
 });
 
-describe("Dekodieren", () => {
-  test("nennt den Fehler", () => {
-    expect(decodeToken("abc").error).toContain("drei Teile");
+describe("decoding", () => {
+  test("names the error", () => {
+    expect(decodeToken("abc").error).toContain("three parts");
     expect(decodeToken("a.b.c.d.e").error).toContain("JWE");
-    expect(decodeToken("ey$.e30.x").error).toContain("„$“");
-    expect(decodeToken("W10.e30.x").error).toContain("JSON-Objekt");
+    expect(decodeToken("ey$.e30.x").error).toContain("“$”");
+    expect(decodeToken("W10.e30.x").error).toContain("JSON object");
   });
-  test("entfernt Bearer und Umbrüche", () => {
+  test("removes Bearer and line breaks", () => {
     expect(cleanToken("Authorization: Bearer aa.\n bb.cc \n")).toBe("aa.bb.cc");
   });
 });
 
 describe("JSON", () => {
   const source = '{"id":12345678901234567890,"t":"a, {b}: \\"c\\"","l":[1,{}],"exp":1}';
-  test("erhält große Zahlen und Zeichenketten", () => {
+  test("keeps large numbers and strings", () => {
     expect(minifyJson(prettyJson(source))).toBe(source);
     expect(prettyJson('{"a":[],"b":{"c":1}}')).toBe('{\n  "a": [],\n  "b": {\n    "c": 1\n  }\n}');
   });
-  test("setzt nur das gewünschte Feld", () => {
+  test("sets only the requested field", () => {
     expect(minifyJson(setField(source, "exp", 2))).toBe(source.replace('"exp":1', '"exp":2'));
     expect(minifyJson(setField(source, "l", 2))).toBe(source.replace("[1,{}]", "2"));
     expect(minifyJson(setField("{}", "exp", 2))).toBe('{"exp":2}');
@@ -120,15 +120,15 @@ describe("JSON", () => {
   });
 });
 
-describe("Laufzeit", () => {
-  test("exp und nbf", () => {
+describe("lifetime", () => {
+  test("exp and nbf", () => {
     expect(checkValidity({ exp: 100 }, 100).state).toBe("expired");
     expect(checkValidity({ exp: 101 }, 100).state).toBe("active");
     expect(checkValidity({ nbf: 101 }, 100).state).toBe("not-yet");
     expect(checkValidity({ exp: "100" }, 100).state).toBe("unreadable");
     expect(checkValidity({}, 100).state).toBe("no-expiry");
   });
-  test("erkennt Millisekunden", () => {
-    expect(describeClaims({ exp: 1_800_000_000_000 }, 0)[0]!.problem).toContain("Millisekunden");
+  test("recognizes milliseconds", () => {
+    expect(describeClaims({ exp: 1_800_000_000_000 }, 0)[0]!.problem).toContain("milliseconds");
   });
 });

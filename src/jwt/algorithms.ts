@@ -4,11 +4,11 @@ export interface Algorithm {
   name: string;
   family: Family;
   description: string;
-  /** Parameter für importKey und generateKey. */
+  /** Parameters for importKey and generateKey. */
   key: RsaHashedImportParams | EcKeyImportParams | HmacImportParams | { name: "Ed25519" };
-  /** Parameter für sign und verify. */
+  /** Parameters for sign and verify. */
   sign: AlgorithmIdentifier | RsaPssParams | EcdsaParams;
-  /** Mindestlänge des Secrets in Bytes nach RFC 7518 (nur HMAC). */
+  /** Minimum secret length in bytes per RFC 7518 (HMAC only). */
   minSecretBytes?: number;
 }
 
@@ -19,7 +19,7 @@ export const ALGORITHMS: Algorithm[] = [
   ...SIZES.map((size): Algorithm => ({
     name: `HS${size}`,
     family: "hmac",
-    description: `HMAC mit SHA-${size}`,
+    description: `HMAC with SHA-${size}`,
     key: { name: "HMAC", hash: `SHA-${size}` },
     sign: { name: "HMAC" },
     minSecretBytes: size / 8,
@@ -27,21 +27,21 @@ export const ALGORITHMS: Algorithm[] = [
   ...SIZES.map((size): Algorithm => ({
     name: `RS${size}`,
     family: "rsa",
-    description: `RSA PKCS#1 v1.5 mit SHA-${size}`,
+    description: `RSA PKCS#1 v1.5 with SHA-${size}`,
     key: { name: "RSASSA-PKCS1-v1_5", hash: `SHA-${size}` },
     sign: { name: "RSASSA-PKCS1-v1_5" },
   })),
   ...SIZES.map((size): Algorithm => ({
     name: `PS${size}`,
     family: "rsa",
-    description: `RSA-PSS mit SHA-${size}`,
+    description: `RSA-PSS with SHA-${size}`,
     key: { name: "RSA-PSS", hash: `SHA-${size}` },
     sign: { name: "RSA-PSS", saltLength: size / 8 },
   })),
   ...SIZES.map((size): Algorithm => ({
     name: `ES${size}`,
     family: "ec",
-    description: `ECDSA auf ${CURVES[size]} mit SHA-${size}`,
+    description: `ECDSA on ${CURVES[size]} with SHA-${size}`,
     key: { name: "ECDSA", namedCurve: CURVES[size] },
     sign: { name: "ECDSA", hash: `SHA-${size}` },
   })),

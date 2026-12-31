@@ -19,19 +19,19 @@ export function App() {
     <div className="mx-auto max-w-[96rem] px-4 pb-12 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 py-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">JWT-Debugger</h1>
+          <h1 className="text-3xl font-bold tracking-tight">JWT Debugger</h1>
           <p className="mt-1 max-w-[60ch] text-soft">
-            Füge ein Token ein oder ändere seine Teile. Token und Schlüssel verlassen deinen Browser nicht.
+            Paste a token or edit its parts. Tokens and keys never leave your browser.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="button" onClick={jwt.loadExample}>
-            Beispiel laden
+            Load example
           </button>
           <button className="button" onClick={jwt.clear}>
-            Alles leeren
+            Clear all
           </button>
-          <CopyButton text={jwt.token} label="Token kopieren" />
+          <CopyButton text={jwt.token} label="Copy token" />
         </div>
       </header>
 
@@ -43,7 +43,7 @@ export function App() {
             value={jwt.token}
             onChange={jwt.setToken}
             className="token min-h-32"
-            placeholder="Token hier einfügen"
+            placeholder="Paste a token here"
             describedBy="result"
           >
             <TokenText token={jwt.token} signatureColor={signatureColor} />
@@ -54,25 +54,25 @@ export function App() {
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)]">
           <Panel title="Header" color="bg-head" copy={jwt.header}>
             <AlgorithmSelect jwt={jwt} />
-            <JsonEditor id="header" label="Header als JSON" value={jwt.header} onChange={jwt.setHeader} problem={jwt.headerProblem} />
+            <JsonEditor id="header" label="Header as JSON" value={jwt.header} onChange={jwt.setHeader} problem={jwt.headerProblem} />
           </Panel>
 
           <Panel title="Payload" color="bg-body" copy={jwt.payload}>
-            <JsonEditor id="payload" label="Payload als JSON" value={jwt.payload} onChange={jwt.setPayload} problem={jwt.payloadProblem} />
+            <JsonEditor id="payload" label="Payload as JSON" value={jwt.payload} onChange={jwt.setPayload} problem={jwt.payloadProblem} />
             <Claims jwt={jwt} now={now} />
           </Panel>
 
-          <Panel title="Signatur" color={signatureColor}>
+          <Panel title="Signature" color={signatureColor}>
             <KeyFields jwt={jwt} />
           </Panel>
         </div>
 
         <aside className="mt-10 max-w-[70ch] text-soft">
-          <h2 className="text-lg font-bold text-ink">Signiert heißt nicht verschlüsselt</h2>
+          <h2 className="text-lg font-bold text-ink">Signed does not mean encrypted</h2>
           <p className="mt-1">
-            Header und Payload kann jeder lesen, der das Token hat, auch ohne Schlüssel. Passwörter und vertrauliche Daten
-            gehören deshalb nicht hinein. Die Signatur zeigt nur, ob jemand den Inhalt verändert hat. Nutze hier am besten
-            Test-Tokens statt echter Zugangsdaten.
+            Anyone who has the token can read its header and payload, even without a key. Passwords and confidential data
+            don't belong in it. The signature only shows whether someone changed the content. It's best to use test tokens
+            here instead of real credentials.
           </p>
         </aside>
       </main>
@@ -100,13 +100,13 @@ function TokenText({ token, signatureColor }: { token: string; signatureColor: s
 }
 
 function Result({ verdict, validity }: { verdict: Verdict | null; validity: Validity | null }) {
-  let text = "Noch kein Token";
+  let text = "No token yet";
   let color = "bg-open";
   if (verdict) {
     color = SIGNATURE_COLOR[verdict.state];
-    if (verdict.state === "valid") text = "Signatur gültig";
-    else if (verdict.state === "invalid") text = "Signatur ungültig: Schlüssel oder Inhalt passt nicht";
-    else if (verdict.state === "unsigned") text = "Nicht signiert: Diesem Token darf kein Server vertrauen";
+    if (verdict.state === "valid") text = "Signature valid";
+    else if (verdict.state === "invalid") text = "Signature invalid: the key or the content doesn't match";
+    else if (verdict.state === "unsigned") text = "Not signed: no server may trust this token";
     else text = verdict.message;
   }
   const late = validity && validity.state !== "active" && validity.state !== "no-expiry";
@@ -127,7 +127,7 @@ function Panel({ title, color, copy, children }: { title: string; color: string;
     <section aria-label={title} className="overflow-hidden rounded-md bg-sheet">
       <div className={`flex min-h-12 items-center justify-between px-3 text-white ${color}`}>
         <h2 className="text-lg font-bold">{title}</h2>
-        {copy !== undefined && <CopyButton text={copy} label="Kopieren" name={`${title} kopieren`} plain />}
+        {copy !== undefined && <CopyButton text={copy} label="Copy" name={`Copy ${title.toLowerCase()}`} plain />}
       </div>
       {children}
     </section>
@@ -148,7 +148,7 @@ function CopyButton({ text, label, name, plain }: { text: string; label: string;
   const style = plain ? "min-h-10 px-2 text-sm font-medium underline underline-offset-4 disabled:opacity-60" : "button disabled:opacity-60";
   return (
     <button className={style} onClick={copy} disabled={!text} aria-label={state === "idle" ? name : undefined}>
-      <span aria-live="polite">{state === "done" ? "Kopiert" : state === "failed" ? "Kopieren blockiert" : label}</span>
+      <span aria-live="polite">{state === "done" ? "Copied" : state === "failed" ? "Copying blocked" : label}</span>
     </button>
   );
 }
@@ -169,7 +169,7 @@ function JsonEditor(props: { id: string; label: string; value: string; onChange:
       >
         <JsonText text={value} />
       </OverlayEditor>
-      <Problem id={`${id}-problem`} text={problem && `${problem} Das Token bleibt so lange unverändert.`} />
+      <Problem id={`${id}-problem`} text={problem && `${problem} The token stays unchanged until this is fixed.`} />
     </>
   );
 }
@@ -188,12 +188,12 @@ function AlgorithmSelect({ jwt }: { jwt: Jwt }) {
   return (
     <div className="border-b border-line p-3">
       <label htmlFor="alg" className="text-sm font-medium">
-        Algorithmus
+        Algorithm
       </label>
       <select id="alg" className="field mt-1" value={known ? String(jwt.alg) : ""} onChange={(e) => jwt.setAlg(e.target.value)}>
         {!known && (
           <option value="" disabled>
-            Bitte wählen
+            Please choose
           </option>
         )}
         {ALGORITHMS.map((a) => (
@@ -201,7 +201,7 @@ function AlgorithmSelect({ jwt }: { jwt: Jwt }) {
             {a.name} ({a.description})
           </option>
         ))}
-        <option value="none">none (ohne Signatur)</option>
+        <option value="none">none (no signature)</option>
       </select>
     </div>
   );
@@ -216,13 +216,13 @@ function Claims({ jwt, now }: { jwt: Jwt; now: number }) {
       <h3 className="font-bold">Claims</h3>
       <div className="mt-2 flex flex-wrap gap-2">
         <button className="button" onClick={() => jwt.setClaim("iat", seconds)}>
-          Jetzt ausgestellt
+          Issued now
         </button>
         <button className="button" onClick={() => jwt.setClaim("exp", seconds + 3600)}>
-          Läuft in 1 Stunde ab
+          Expires in 1 hour
         </button>
         <button className="button" onClick={() => jwt.setClaim("exp", seconds - 3600)}>
-          Abgelaufen
+          Expired
         </button>
       </div>
       {claims.length > 0 && (
@@ -248,7 +248,7 @@ function KeyFields({ jwt }: { jwt: Jwt }) {
   if (!alg) {
     return (
       <p className="p-3 text-soft">
-        {jwt.alg === "none" ? "Mit „none“ gibt es keine Signatur und keinen Schlüssel." : "Wähle im Header einen Algorithmus."}
+        {jwt.alg === "none" ? "With “none” there is no signature and no key." : "Choose an algorithm in the header."}
       </p>
     );
   }
@@ -269,7 +269,7 @@ function SecretField({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
     <>
       <div>
         <label htmlFor="secret" className="text-sm font-medium">
-          Secret zum Signieren und Prüfen
+          Secret for signing and verifying
         </label>
         <textarea
           id="secret"
@@ -282,7 +282,7 @@ function SecretField({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
         />
         {length > 0 && length < min && (
           <p className="mt-1 text-sm text-alert">
-            Zu kurz für {alg.name}: {length} von mindestens {min} Bytes. Kurze Secrets lassen sich erraten.
+            Too short for {alg.name}: {length} of at least {min} bytes. Short secrets can be guessed.
           </p>
         )}
       </div>
@@ -293,10 +293,10 @@ function SecretField({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
           checked={secret.base64url}
           onChange={(e) => change({ base64url: e.target.checked })}
         />
-        Secret ist Base64URL-kodiert
+        Secret is Base64URL-encoded
       </label>
       <button className="button self-start" onClick={jwt.generateKeys}>
-        Zufälliges Secret erzeugen
+        Generate random secret
       </button>
     </>
   );
@@ -319,7 +319,7 @@ function KeyPairFields({ jwt }: { jwt: Jwt }) {
       <textarea
         id={id}
         className="field mt-1 min-h-40 font-mono text-sm [font-stretch:75%]"
-        placeholder="PEM oder JWK"
+        placeholder="PEM or JWK"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         spellCheck={false}
@@ -331,10 +331,10 @@ function KeyPairFields({ jwt }: { jwt: Jwt }) {
   return (
     <>
       <button className="button self-start" onClick={jwt.generateKeys}>
-        Neues Schlüsselpaar erzeugen
+        Generate new key pair
       </button>
-      {field("public-key", "Öffentlicher Schlüssel zum Prüfen", jwt.keys.publicKey, jwt.setPublicKey)}
-      {field("private-key", "Privater Schlüssel zum Signieren", jwt.keys.privateKey, (privateKey) => jwt.setSigningKeys({ privateKey }))}
+      {field("public-key", "Public key for verifying", jwt.keys.publicKey, jwt.setPublicKey)}
+      {field("private-key", "Private key for signing", jwt.keys.privateKey, (privateKey) => jwt.setSigningKeys({ privateKey }))}
     </>
   );
 }

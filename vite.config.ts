@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  // Relative Pfade, damit die Seite unter /jwt/ genauso läuft wie lokal unter /.
+  // Relative paths, so the page works under /jwt/ just as it does locally under /.
   base: "./",
   plugins: [react(), tailwindcss()],
 });

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Header und Payload haben feste Farben. Die Signatur trägt die Farbe ihres Prüfergebnisses. */
+/* Header and payload have fixed colors. The signature wears the color of its verification result. */
 @theme {
   --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --font-mono: "Martian Mono Variable", ui-monospace, monospace;
@@ -68,7 +68,7 @@
     @apply w-full rounded border border-line bg-sheet px-3 py-2 text-base text-ink;
   }
 
-  /* Das Textfeld liegt deckungsgleich über der eingefärbten Kopie seines Inhalts. */
+  /* The text field sits exactly on top of the colored copy of its content. */
   .overlay {
     @apply grid font-mono;
     font-stretch: 75%;
