@@ -9,6 +9,7 @@ import { InstallButton } from "./install.tsx";
 import { findWarnings, secretLength, type Warning } from "./jwt/warnings.ts";
 import { JwksLoader } from "./JwksLoader.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
+import { ThemeSelect } from "./theme.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
 import { CodeExamples } from "./CodeExamples.tsx";
 
@@ -40,6 +41,7 @@ export function App() {
           </button>
           <CopyButton text={jwt.token} label="Copy token" />
           <InstallButton />
+          <ThemeSelect />
         </div>
       </header>
 
