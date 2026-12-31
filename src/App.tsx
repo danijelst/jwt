@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { CodeExamples } from "./CodeExamples.tsx";
 import { ALGORITHMS, findAlgorithm, type Algorithm } from "./jwt/algorithms.ts";
 import { checkValidity, describeClaims, type Validity } from "./jwt/claims.ts";
 import { tryParseObject } from "./jwt/json.ts";
@@ -67,6 +68,8 @@ export function App() {
           </Panel>
         </div>
 
+        <CodeExamples jwt={jwt} />
+
         <aside className="mt-10 max-w-[70ch] text-soft">
           <h2 className="text-lg font-bold text-ink">Signed does not mean encrypted</h2>
           <p className="mt-1">
@@ -134,7 +137,7 @@ function Panel({ title, color, copy, children }: { title: string; color: string;
   );
 }
 
-function CopyButton({ text, label, name, plain }: { text: string; label: string; name?: string; plain?: boolean }) {
+export function CopyButton({ text, label, name, plain }: { text: string; label: string; name?: string; plain?: boolean }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   async function copy() {
     try {
