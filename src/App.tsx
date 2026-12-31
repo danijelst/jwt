@@ -3,8 +3,9 @@ import { CodeExamples } from "./CodeExamples.tsx";
 import { ALGORITHMS, findAlgorithm, type Algorithm } from "./jwt/algorithms.ts";
 import { checkValidity, describeClaims, type Validity } from "./jwt/claims.ts";
 import { tryParseObject } from "./jwt/json.ts";
-import { secretBytes, type HmacSecret } from "./jwt/keys.ts";
+import type { HmacSecret } from "./jwt/keys.ts";
 import type { Verdict } from "./jwt/token.ts";
+import { findWarnings, secretLength, type Warning } from "./jwt/warnings.ts";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
 
@@ -14,7 +15,9 @@ export function App() {
   const jwt = useJwt();
   const now = useNow();
   const signatureColor = jwt.verdict ? SIGNATURE_COLOR[jwt.verdict.state] : "bg-open";
+  const header = tryParseObject(jwt.header);
   const payload = tryParseObject(jwt.payload);
+  const warnings = jwt.token && header && payload ? findWarnings(header, payload, jwt.keys.secret, now) : [];
 
   return (
     <div className="mx-auto max-w-[96rem] px-4 pb-12 sm:px-8">
@@ -50,6 +53,7 @@ export function App() {
             <TokenText token={jwt.token} signatureColor={signatureColor} />
           </OverlayEditor>
           <Result verdict={jwt.verdict} validity={payload && checkValidity(payload, now)} />
+          <Warnings warnings={warnings} />
         </section>
 
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)]">
@@ -121,6 +125,23 @@ function Result({ verdict, validity }: { verdict: Verdict | null; validity: Vali
       {verdict && validity && (
         <p className={`px-3 py-3 ${late ? "bg-broken text-white" : "text-ink"}`}>{validity.message}</p>
       )}
+    </div>
+  );
+}
+
+function Warnings({ warnings }: { warnings: Warning[] }) {
+  if (warnings.length === 0) return null;
+  return (
+    <div className="px-3 py-4">
+      <h2 className="font-bold">Security notes</h2>
+      <ul className="mt-2 grid gap-x-8 gap-y-3 md:grid-cols-2">
+        {warnings.map((warning) => (
+          <li key={warning.title} className="text-sm">
+            <span className="block font-bold text-alert wrap-anywhere">{warning.title}</span>
+            {warning.detail}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -265,7 +286,7 @@ function KeyFields({ jwt }: { jwt: Jwt }) {
 
 function SecretField({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
   const { secret } = jwt.keys;
-  const length = byteLength(secret);
+  const length = secretLength(secret);
   const min = alg.minSecretBytes ?? 0;
   const change = (next: Partial<HmacSecret>) => jwt.setSigningKeys({ secret: { ...secret, ...next } });
   return (
@@ -285,7 +306,7 @@ function SecretField({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
         />
         {length > 0 && length < min && (
           <p className="mt-1 text-sm text-alert">
-            Too short for {alg.name}: {length} of at least {min} bytes. Short secrets can be guessed.
+            Too short: {length} of at least {min} bytes
           </p>
         )}
       </div>
@@ -303,14 +324,6 @@ function SecretField({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
       </button>
     </>
   );
-}
-
-function byteLength(secret: HmacSecret): number {
-  try {
-    return secretBytes(secret).length;
-  } catch {
-    return 0;
-  }
 }
 
 function KeyPairFields({ jwt }: { jwt: Jwt }) {
