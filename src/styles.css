@@ -19,28 +19,23 @@
   --color-json-value: var(--json-value);
 }
 
+/* light-dark() picks by color-scheme: the browser's setting, unless a theme is chosen (src/theme.tsx). */
 :root {
-  --page: #e6ebf4;
-  --sheet: #fff;
-  --ink: #111a3a;
-  --soft: #4d587a;
-  --line: #a9b4cd;
-  --alert: #b01c16;
-  --json-key: #6b2fb3;
-  --json-value: #00648c;
+  color-scheme: light dark;
+  --page: light-dark(#e6ebf4, #161d36);
+  --sheet: light-dark(#fff, #202947);
+  --ink: light-dark(#111a3a, #edf1fb);
+  --soft: light-dark(#4d587a, #b0bad6);
+  --line: light-dark(#a9b4cd, #56638c);
+  --alert: light-dark(#b01c16, #ff9d94);
+  --json-key: light-dark(#6b2fb3, #d0adff);
+  --json-value: light-dark(#00648c, #84d3f5);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #161d36;
-    --sheet: #202947;
-    --ink: #edf1fb;
-    --soft: #b0bad6;
-    --line: #56638c;
-    --alert: #ff9d94;
-    --json-key: #d0adff;
-    --json-value: #84d3f5;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @layer base {
