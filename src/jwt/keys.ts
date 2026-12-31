@@ -29,9 +29,9 @@ export async function importSecret(secret: HmacSecret, alg: Algorithm, usage: Us
 }
 
 /** Reads a key as PEM, JWK or JWK Set. */
-export async function importKey(text: string, alg: KeySpec, usage: Usage, kid?: unknown): Promise<CryptoKey> {
+export async function importKey(text: string, alg: KeySpec, usage: Usage, kid?: unknown, extractable = false): Promise<CryptoKey> {
   const source = text.trim();
-  const run = source.startsWith("{") ? importJwk(source, alg, usage, kid) : importPem(source, alg, usage);
+  const run = source.startsWith("{") ? importJwk(source, alg, usage, kid, extractable) : importPem(source, alg, usage, extractable);
   return run.catch((error: unknown) => {
     // WebCrypto reports format errors as DOMException, mostly without a useful message.
     if (error instanceof DOMException) {
@@ -68,7 +68,7 @@ export function selectJwk(keys: Jwk[], alg: KeySpec, kid: unknown, use: "sig" | 
   );
 }
 
-async function importJwk(source: string, alg: KeySpec, usage: Usage, kid: unknown): Promise<CryptoKey> {
+async function importJwk(source: string, alg: KeySpec, usage: Usage, kid: unknown, extractable: boolean): Promise<CryptoKey> {
   let jwk: Jwk & { keys?: Jwk[] };
   try {
     jwk = JSON.parse(source);
@@ -87,10 +87,10 @@ async function importJwk(source: string, alg: KeySpec, usage: Usage, kid: unknow
     usage === "verify"
       ? JSON.parse(JSON.stringify({ kty, n, e, crv, x, y }))
       : { ...jwk, alg: undefined, use: undefined, key_ops: undefined, ext: undefined };
-  return crypto.subtle.importKey("jwk", JSON.parse(JSON.stringify(key)), alg.key, false, [usage]);
+  return crypto.subtle.importKey("jwk", JSON.parse(JSON.stringify(key)), alg.key, extractable, [usage]);
 }
 
-async function importPem(source: string, alg: KeySpec, usage: Usage): Promise<CryptoKey> {
+async function importPem(source: string, alg: KeySpec, usage: Usage, extractable: boolean): Promise<CryptoKey> {
   const match = source.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]+?)-----END \1-----/);
   if (!match) throw new Error("Expected a key in PEM or JWK format.");
   const label = match[1]!;
@@ -118,7 +118,7 @@ async function importPem(source: string, alg: KeySpec, usage: Usage): Promise<Cr
 
   if (label === "RSA PRIVATE KEY") der = wrapPkcs1(der, true);
   if (label === "RSA PUBLIC KEY") der = wrapPkcs1(der, false);
-  return crypto.subtle.importKey(isPrivate ? "pkcs8" : "spki", der, alg.key, false, [usage]);
+  return crypto.subtle.importKey(isPrivate ? "pkcs8" : "spki", der, alg.key, extractable, [usage]);
 }
 
 /** Wraps a PKCS#1 key in PKCS#8 or SPKI, the only formats WebCrypto reads. */

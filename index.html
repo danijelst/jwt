@@ -8,8 +8,15 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#e6ebf4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#161d36" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e6ebf4" data-scheme="light" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161d36" data-scheme="dark" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Runs before the first paint, so a chosen theme doesn't flash. The rest is in src/theme.tsx.
+      try {
+        const theme = localStorage.getItem("jwt-debugger-theme");
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <title>JWT Debugger</title>
   </head>
   <body>

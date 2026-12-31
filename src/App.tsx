@@ -8,7 +8,9 @@ import type { Verdict } from "./jwt/token.ts";
 import { InstallButton } from "./install.tsx";
 import { findWarnings, secretLength, type Warning } from "./jwt/warnings.ts";
 import { JwksLoader } from "./JwksLoader.tsx";
+import { JwkSetBuilder } from "./JwkSetBuilder.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
+import { ThemeSelect } from "./theme.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
 import { EncryptedPanels, EncryptedResult, useJwe } from "./Encrypted.tsx";
 import { CodeExamples } from "./CodeExamples.tsx";
@@ -52,6 +54,7 @@ export function App() {
           </button>
           <CopyButton text={jwt.token} label="Copy token" />
           <InstallButton />
+          <ThemeSelect />
         </div>
       </header>
 
@@ -63,7 +66,7 @@ export function App() {
             value={jwt.token}
             onChange={jwt.setToken}
             className="token min-h-32"
-            placeholder="Paste a token here"
+            placeholder="Paste a token, or text that contains one"
             describedBy="result"
           >
             <TokenText token={jwt.token} colors={segmentColors} />
@@ -93,7 +96,12 @@ export function App() {
           </Panel>
         </div>
 
-        {!jwe.encrypted && <CodeExamples jwt={jwt} />}
+        {!jwe.encrypted && (
+          <>
+            <JwkSetBuilder jwt={jwt} />
+            <CodeExamples jwt={jwt} />
+          </>
+        )}
 
         <aside hidden={jwe.encrypted} className="mt-10 max-w-[70ch] text-soft">
           <h2 className="text-lg font-bold text-ink">Signed does not mean encrypted</h2>

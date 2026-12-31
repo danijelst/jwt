@@ -2,7 +2,7 @@
 
 Read, edit, sign and verify JSON Web Tokens right in your browser: https://danijelst.github.io/jwt/
 
-- **Decode:** Paste a token, and its header and payload appear as JSON. “Bearer” and line breaks are removed.
+- **Decode:** Paste a token, and its header and payload appear as JSON. It is also found inside an Authorization header, a curl command, a JSON response or a URL, with quotes and line breaks removed.
 - **Create:** Change the header, payload or key, and the token is signed again right away.
 - **Claims form:** Edit, add and remove claims with fitting fields and a date picker. The form and the JSON stay in sync.
 - **Verify:** The signature wears the color of its result. The lifetime (`exp`, `nbf`) is shown separately.
@@ -11,6 +11,8 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 - **Security notes:** Warns about `alg: none`, short secrets, a missing or distant expiry, keys supplied in the header, and confidential claims.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
 - **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. A JWK Set can also be loaded from its URL or the issuer's domain, if the provider allows access from browsers (CORS). The `kid` in the header picks the key. Key pairs and secrets can be generated.
+- **Create a JWK Set:** Collect the public keys from the signature panel, edit their `kid`, and copy or download the result as `jwks.json`. Private keys and secrets are left out.
+- **Dark mode:** Follows the browser by default. A light or dark theme can be chosen instead and is remembered.
 - **Offline:** After the first visit the page works without a network and can be installed as an app.
 
 ## Development
@@ -34,9 +36,10 @@ Every push to `main` is tested, built and published to GitHub Pages. Pull reques
 | `src/useJwt.ts` | Keeps token, editors and keys in sync |
 | `src/App.tsx` | User interface |
 | `src/Encrypted.tsx` | User interface for encrypted tokens |
+| `src/theme.tsx` | Theme choice, light or dark |
 | `src/sw.js`, `pwa.ts` | Service worker, and the Vite plugin that gives it the list of files |
 | `src/install.tsx` | Service worker registration and install button |
 
 ## Privacy
 
-There is no backend, only the browser processes tokens and keys. Loading a JWK Set asks the given server directly, without sending the token. The page includes Rybbit for visitor statistics. The class `rr-block` excludes the app from session replay, and `src/main.tsx` keeps copy events away from the script.
+There is no backend, only the browser processes tokens and keys. The app stores its own files and the chosen theme, never tokens or keys. Loading a JWK Set asks the given server directly, without sending the token. The page includes Rybbit for visitor statistics. The class `rr-block` excludes the app from session replay, and `src/main.tsx` keeps copy events away from the script.
