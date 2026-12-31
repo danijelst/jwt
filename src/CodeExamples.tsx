@@ -13,7 +13,9 @@ export function CodeExamples({ jwt }: { jwt: Jwt }) {
   const hasKid = typeof headerOf(jwt.header).kid === "string";
   const jwksUrl = hasKid ? jwt.jwksUrl : undefined;
   const payload = tryParseObject(jwt.payload) ?? {};
-  const code = alg && language.code({ alg, payload, base64url: jwt.keys.secret.base64url, jwksUrl });
+  const input = alg && { alg, payload, base64url: jwt.keys.secret.base64url, jwksUrl };
+  const unavailable = alg && language.unavailable?.(alg);
+  const code = input && !unavailable && language.code(input);
 
   return (
     <section aria-labelledby="code-title" className="mt-12 border-t border-line pt-6">
@@ -34,12 +36,12 @@ export function CodeExamples({ jwt }: { jwt: Jwt }) {
           ))}
         </div>
       </div>
-      {alg && code ? (
+      {input && code ? (
         <>
           <div className="flex flex-wrap items-start justify-between gap-3 pt-3">
             <div className="max-w-[70ch] text-sm text-soft">
               <p>
-                {alg.family === "hmac" ? (
+                {input.alg.family === "hmac" ? (
                   <>
                     Put your secret in the environment variable <Code>JWT_SECRET</Code>.
                   </>
@@ -48,13 +50,15 @@ export function CodeExamples({ jwt }: { jwt: Jwt }) {
                 ) : (
                   <>
                     {jwt.jwksUrl && "This token has no kid to look up a key by, so the code uses one fixed key. "}
-                    Put your public key as PEM (“BEGIN PUBLIC KEY”) in the environment variable <Code>JWT_PUBLIC_KEY</Code>.
+                    Put your public key as PEM (“BEGIN PUBLIC KEY”) in the {language.keyConstant ? "constant" : "environment variable"}{" "}
+                    <Code>{language.keyConstant ?? "JWT_PUBLIC_KEY"}</Code>.
                   </>
                 )}{" "}
-                The code accepts only {alg.name} and rejects tokens without <Code>exp</Code>.
+                The code accepts only {input.alg.name} and rejects tokens without <Code>exp</Code>.
               </p>
+              {language.note && <p className="mt-1 text-ink">{language.note}</p>}
               <p className="mt-1">
-                Install: <Code>{language.install}</Code>
+                Install: <Code>{language.install(input)}</Code>
               </p>
             </div>
             <CopyButton text={code} label="Copy code" />
@@ -69,10 +73,11 @@ export function CodeExamples({ jwt }: { jwt: Jwt }) {
           </pre>
         </>
       ) : (
-        <p className="mt-3 text-soft">
-          {jwt.alg === "none"
-            ? "With “none” there is no signature to verify. Your server should reject this token."
-            : "Choose an algorithm in the header to see the code."}
+        <p className="mt-3 max-w-[70ch] text-soft">
+          {unavailable ??
+            (jwt.alg === "none"
+              ? "With “none” there is no signature to verify. Your server should reject this token."
+              : "Choose an algorithm in the header to see the code.")}
         </p>
       )}
     </section>
