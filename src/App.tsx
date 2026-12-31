@@ -10,6 +10,7 @@ import { findWarnings, secretLength, type Warning } from "./jwt/warnings.ts";
 import { JwksLoader } from "./JwksLoader.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
+import { CodeExamples } from "./CodeExamples.tsx";
 
 const SIGNATURE_COLOR = { valid: "bg-valid", invalid: "bg-broken", unsigned: "bg-broken", "missing-key": "bg-open", error: "bg-open" };
 
@@ -74,6 +75,8 @@ export function App() {
             <KeyFields jwt={jwt} />
           </Panel>
         </div>
+
+        <CodeExamples jwt={jwt} />
 
         <aside className="mt-10 max-w-[70ch] text-soft">
           <h2 className="text-lg font-bold text-ink">Signed does not mean encrypted</h2>
@@ -159,7 +162,7 @@ function Panel({ title, color, copy, children }: { title: string; color: string;
   );
 }
 
-function CopyButton({ text, label, name, plain }: { text: string; label: string; name?: string; plain?: boolean }) {
+export function CopyButton({ text, label, name, plain }: { text: string; label: string; name?: string; plain?: boolean }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   async function copy() {
     try {

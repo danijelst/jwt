@@ -6,6 +6,7 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 - **Create:** Change the header, payload or key, and the token is signed again right away.
 - **Claims form:** Edit, add and remove claims with fitting fields and a date picker. The form and the JSON stay in sync.
 - **Verify:** The signature wears the color of its result. The lifetime (`exp`, `nbf`) is shown separately.
+- **Code examples:** Code that verifies the current token on a server, for Node.js (jose), Python (PyJWT) and Java (JJWT).
 - **Security notes:** Warns about `alg: none`, short secrets, a missing or distant expiry, keys supplied in the header, and confidential claims.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
 - **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. A JWK Set can also be loaded from its URL or the issuer's domain, if the provider allows access from browsers (CORS). The `kid` in the header picks the key. Key pairs and secrets can be generated.
