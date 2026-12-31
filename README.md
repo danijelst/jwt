@@ -8,6 +8,7 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 - **Security notes:** Warns about `alg: none`, short secrets, a missing or distant expiry, keys supplied in the header, and confidential claims.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
 - **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. Key pairs and secrets can be generated.
+- **Offline:** After the first visit the page works without a network and can be installed as an app.
 
 ## Development
 
@@ -29,6 +30,8 @@ Every push to `main` is tested, built and published to GitHub Pages. Pull reques
 | `src/jwt/` | JWT logic without UI, cryptography through WebCrypto |
 | `src/useJwt.ts` | Keeps token, editors and keys in sync |
 | `src/App.tsx` | User interface |
+| `src/sw.js`, `pwa.ts` | Service worker, and the Vite plugin that gives it the list of files |
+| `src/install.tsx` | Service worker registration and install button |
 
 ## Privacy
 
