@@ -4,6 +4,7 @@ import { checkValidity, describeClaims, type Validity } from "./jwt/claims.ts";
 import { tryParseObject } from "./jwt/json.ts";
 import { secretBytes, type HmacSecret } from "./jwt/keys.ts";
 import type { Verdict } from "./jwt/token.ts";
+import { JwksLoader } from "./JwksLoader.tsx";
 import { JsonText, OverlayEditor } from "./OverlayEditor.tsx";
 import { useJwt, type Jwt } from "./useJwt.ts";
 
@@ -254,7 +255,7 @@ function KeyFields({ jwt }: { jwt: Jwt }) {
   }
   return (
     <div className="flex flex-col gap-4 p-3">
-      {alg.family === "hmac" ? <SecretField jwt={jwt} alg={alg} /> : <KeyPairFields jwt={jwt} />}
+      {alg.family === "hmac" ? <SecretField jwt={jwt} alg={alg} /> : <KeyPairFields jwt={jwt} alg={alg} />}
       <Problem text={jwt.signError} />
     </div>
   );
@@ -310,7 +311,7 @@ function byteLength(secret: HmacSecret): number {
   }
 }
 
-function KeyPairFields({ jwt }: { jwt: Jwt }) {
+function KeyPairFields({ jwt, alg }: { jwt: Jwt; alg: Algorithm }) {
   const field = (id: string, label: string, value: string, onChange: (value: string) => void) => (
     <div>
       <label htmlFor={id} className="text-sm font-medium">
@@ -333,6 +334,7 @@ function KeyPairFields({ jwt }: { jwt: Jwt }) {
       <button className="button self-start" onClick={jwt.generateKeys}>
         Generate new key pair
       </button>
+      <JwksLoader jwt={jwt} alg={alg} />
       {field("public-key", "Public key for verifying", jwt.keys.publicKey, jwt.setPublicKey)}
       {field("private-key", "Private key for signing", jwt.keys.privateKey, (privateKey) => jwt.setSigningKeys({ privateKey }))}
     </>

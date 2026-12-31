@@ -6,7 +6,7 @@ Read, edit, sign and verify JSON Web Tokens right in your browser: https://danij
 - **Create:** Change the header, payload or key, and the token is signed again right away.
 - **Verify:** The signature wears the color of its result. The lifetime (`exp`, `nbf`) is shown separately.
 - **Algorithms:** HS, RS, PS and ES with 256, 384 and 512 each, plus EdDSA (Ed25519).
-- **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. Key pairs and secrets can be generated.
+- **Keys:** PEM (PKCS#8, SPKI, PKCS#1), JWK and JWK Set. A JWK Set can also be loaded from its URL or the issuer's domain, if the provider allows access from browsers (CORS). The `kid` in the header picks the key. Key pairs and secrets can be generated.
 
 ## Development
 
@@ -31,4 +31,4 @@ Every push to `main` is tested, built and published to GitHub Pages. Pull reques
 
 ## Privacy
 
-There is no backend, only the browser processes tokens and keys. The page includes Rybbit for visitor statistics. The class `rr-block` excludes the app from session replay, and `src/main.tsx` keeps copy events away from the script.
+There is no backend, only the browser processes tokens and keys. Loading a JWK Set asks the given server directly, without sending the token. The page includes Rybbit for visitor statistics. The class `rr-block` excludes the app from session replay, and `src/main.tsx` keeps copy events away from the script.
